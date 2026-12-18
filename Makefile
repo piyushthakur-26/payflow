@@ -8,7 +8,7 @@ SEED ?= 7
 -include local.mk
 
 .DEFAULT_GOAL := help
-.PHONY: help setup db db-local migrate seed datagen dev api policy web test test-unit cov lint fmt typecheck \
+.PHONY: help setup db db-local migrate seed datagen dev api mcp policy web test test-unit cov lint fmt typecheck \
         eval-smoke eval-full ablation e2e audit docker-build clean
 
 help: ## Show this help
@@ -47,6 +47,9 @@ seed: ## Load the mock ERP (vendors, POs, GRNs, ledger) into Postgres
 
 api: ## Run the FastAPI backend with reload
 	$(UV) run uvicorn backend.app.main:app --reload --port $${PORT:-8000}
+
+mcp: ## Run the ERP MCP server alone on :8002 (needs MCP_AUTH_TOKEN)
+	$(PY) -m backend.mcp_erp --port 8002
 
 policy: ## Run the A2A policy & fraud service
 	$(UV) run uvicorn policy_agent.server:app --reload --port $${POLICY_PORT:-8001}

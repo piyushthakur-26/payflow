@@ -16,7 +16,9 @@ from backend.datagen.render import render
 from backend.datagen.world import InvoiceSpec, World, build_world
 from backend.llm.base import LLMProvider
 from backend.llm.fake import FakeLLM
-from backend.mcp_erp.erp import WorldErp
+from backend.mcp_erp.client import mcp_erp
+from backend.mcp_erp.erp import ErpReader, WorldErp
+from backend.mcp_erp.server import build_erp_server, fixed_reader
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -39,18 +41,30 @@ def spec(scenario: str, *, split: str = "dev", scan: str = "none", nth: int = 0)
     return found[nth]
 
 
-def make_context(llm: LLMProvider | None = None, checks: CheckFlags | None = None, **kw: Any) -> RunContext:
+def make_context(
+    llm: LLMProvider | None = None, checks: CheckFlags | None = None, erp: ErpReader | None = None, **kw: Any
+) -> RunContext:
     return RunContext(
-        llm=llm or FakeLLM(), erp=WorldErp(world()), files=MemoryFiles(), sink=MemorySink(),
+        llm=llm or FakeLLM(), erp=erp or WorldErp(world()), files=MemoryFiles(), sink=MemorySink(),
         checks=checks or CheckFlags(), llm_explanations=False, **kw,
     )  # fmt: skip
 
 
-async def run_spec(s: InvoiceSpec, ctx: RunContext | None = None, graph: Any = None) -> dict[str, Any]:
+async def run_spec(
+    s: InvoiceSpec, ctx: RunContext | None = None, graph: Any = None, *, via_mcp: bool = True
+) -> dict[str, Any]:
+    """Run one generated invoice through the graph. By default the agents read the ERP over an in-memory MCP
+    session, exactly as in the service; `via_mcp=False` hands them the reader directly.
+    """
     ctx = ctx or make_context()
     assert isinstance(ctx.files, MemoryFiles)
     uri = ctx.files.put(s.file_name, render(s))
     run_id = str(uuid.uuid4())
     graph = graph or build_graph(InMemorySaver())
     state = {"run_id": run_id, "file_uri": uri, "file_name": s.file_name, "source": "eval", "mime_type": ""}
-    return await graph.ainvoke(state, {"configurable": {"thread_id": run_id}}, context=ctx)
+    config = {"configurable": {"thread_id": run_id}}
+    if not via_mcp:
+        return await graph.ainvoke(state, config, context=ctx)
+    async with mcp_erp(build_erp_server(fixed_reader(ctx.erp))) as erp:
+        ctx.erp = erp
+        return await graph.ainvoke(state, config, context=ctx)
