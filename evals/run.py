@@ -39,6 +39,7 @@ from backend.mcp_erp.client import mcp_erp
 from backend.mcp_erp.erp import ErpReader, WorldErp
 from backend.mcp_erp.server import build_erp_server, fixed_reader
 from backend.rules.config import load_policy
+from backend.tracing import get_tracer
 from evals import metrics
 from evals.datasets import DATASETS, load_split
 from evals.report import write_latest
@@ -274,7 +275,11 @@ def main() -> None:
     parser.add_argument("--no-save", action="store_true")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
-    sys.exit(asyncio.run(main_async(args)))
+    try:
+        code = asyncio.run(main_async(args))
+    finally:
+        get_tracer().flush()  # traces are sent in batches; send the last one before exiting
+    sys.exit(code)
 
 
 if __name__ == "__main__":

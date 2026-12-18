@@ -34,13 +34,14 @@ def redact(text: str) -> str:
     return _DIGITS.sub(lambda m: "*" * len(m[1]) + m[2], text)
 
 
-def _clean(value: Any) -> Any:
+def redact_value(value: Any) -> Any:
+    """`redact` applied to every string in a JSON-like value."""
     if isinstance(value, str):
         return redact(value)
     if isinstance(value, dict):
-        return {k: _clean(v) for k, v in value.items()}
+        return {k: redact_value(v) for k, v in value.items()}
     if isinstance(value, list | tuple):
-        return [_clean(v) for v in value]
+        return [redact_value(v) for v in value]
     if isinstance(value, int | float | bool) or value is None:
         return value
     return redact(str(value))
@@ -58,7 +59,9 @@ class JsonFormatter(logging.Formatter):
             value = getattr(record, key, None) or (request_id if key == "request_id" else run_id).get()
             if value:
                 entry[key] = value
-        entry.update({k: _clean(v) for k, v in vars(record).items() if k not in _STANDARD and k not in entry})
+        entry.update(
+            {k: redact_value(v) for k, v in vars(record).items() if k not in _STANDARD and k not in entry}
+        )
         if record.exc_info:
             entry["error"] = redact(self.formatException(record.exc_info))
         return json.dumps(entry, default=str, ensure_ascii=False)

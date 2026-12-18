@@ -16,6 +16,7 @@ from backend.llm.base import (
     RenderedPrompt,
     TransientLLMError,
 )
+from backend.tracing import observe
 
 log = logging.getLogger(__name__)
 
@@ -113,6 +114,26 @@ class MeteredLLM:
         self, prompt: RenderedPrompt, *, json_schema: dict[str, Any] | None = None
     ) -> LLMResponse:
         self.meter.check()
-        response = await self.inner.complete(prompt, json_schema=json_schema)
+        # Prompt id and version only: the prompt holds the document, which is not sent to tracing.
+        meta = {"prompt_id": prompt.prompt_id, "provider": self.inner.name}
+        with observe(prompt.prompt_id, as_type="generation", model=self.inner.model, metadata=meta) as span:
+            try:
+                response = await self.inner.complete(prompt, json_schema=json_schema)
+            except LLMError as err:
+                span.update(level="ERROR", status_message=type(err).__name__)
+                raise
+            usage = response.usage
+            cost_inr = estimate_cost_inr(usage)
+            span.update(
+                model=usage.model,
+                usage_details={"input": usage.input_tokens, "output": usage.output_tokens},
+                cost_details={"total": round(cost_inr / USD_TO_INR, 6)},  # Langfuse shows USD
+                metadata={
+                    **meta,
+                    "provider": usage.provider,
+                    "cost_inr": round(cost_inr, 4),
+                    "cached": usage.cached,
+                },
+            )
         self.meter.record(response.usage)
         return response

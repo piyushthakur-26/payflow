@@ -14,8 +14,10 @@ from langgraph.errors import GraphBubbleUp
 from langgraph.runtime import Runtime
 
 from backend.agents.context import RunContext
+from backend.app import logs
 from backend.llm.chain import estimate_cost_inr
 from backend.rules.models import Finding, ReasonCode
+from backend.tracing import observe
 
 log = logging.getLogger(__name__)
 
@@ -57,21 +59,29 @@ def agent_step(
             emit(runtime, {"type": "step", "node": name, "agent": agent, "status": "running"})
             status, error = "ok", None
             visits = state.get("node_visits", []).count(name)
-            try:
-                if loop_guard and visits >= ctx.policy.runtime.max_node_visits:
-                    status, error = "error", f"{name} entered {visits + 1} times: loop stopped"
-                    update = {"findings": [_error_finding(ReasonCode.INTERNAL_ERROR, error, name)]}
-                else:
-                    update = await asyncio.wait_for(fn(state, ctx), timeout=ctx.timeout_s)
-            except GraphBubbleUp:
-                raise
-            except TimeoutError:
-                status, error = "error", f"{name} timed out after {ctx.timeout_s:.0f}s"
-                update = {"findings": [_error_finding(on_error, error, name)]}
-            except Exception as err:
-                log.exception("node failed", extra={"node": name, "run_id": run_id})
-                status, error = "error", f"{name} failed: {type(err).__name__}"
-                update = {"findings": [_error_finding(on_error, error, name)]}
+            logs.run_id.set(run_id or None)
+            with observe(name, as_type="agent", run_id=run_id or None, metadata={"agent": agent}) as span:
+                try:
+                    if loop_guard and visits >= ctx.policy.runtime.max_node_visits:
+                        status, error = "error", f"{name} entered {visits + 1} times: loop stopped"
+                        update = {"findings": [_error_finding(ReasonCode.INTERNAL_ERROR, error, name)]}
+                    else:
+                        update = await asyncio.wait_for(fn(state, ctx), timeout=ctx.timeout_s)
+                except GraphBubbleUp:
+                    span.update(output={"paused": "waiting for a person"})
+                    raise
+                except TimeoutError:
+                    status, error = "error", f"{name} timed out after {ctx.timeout_s:.0f}s"
+                    update = {"findings": [_error_finding(on_error, error, name)]}
+                except Exception as err:
+                    log.exception("node failed", extra={"node": name, "run_id": run_id})
+                    status, error = "error", f"{name} failed: {type(err).__name__}"
+                    update = {"findings": [_error_finding(on_error, error, name)]}
+                span.update(
+                    output=logs.redact_value(update.get("_detail", {})),
+                    metadata={"agent": agent, "findings": [f["code"] for f in update.get("findings", [])]},
+                    **({"level": "ERROR", "status_message": error} if error else {}),
+                )
             calls = ctx.meter.calls[calls_before:]
             step: dict[str, Any] = {
                 "node": name,
