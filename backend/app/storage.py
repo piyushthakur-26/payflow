@@ -1,0 +1,56 @@
+"""Where uploaded invoice files live: a local directory in development, a GCS bucket when one is configured.
+
+Files are stored under their SHA-256, so the same upload twice is stored once and a URI never points at changed
+content.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from pathlib import Path
+from typing import Protocol
+
+EXTENSIONS = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg"}
+_KEY = re.compile(r"^[0-9a-f]{64}\.(pdf|png|jpg)$")
+
+
+class FileStorage(Protocol):
+    async def put(self, sha256: str, mime_type: str, data: bytes) -> str: ...
+    async def get(self, uri: str) -> bytes: ...
+
+
+def object_key(sha256: str, mime_type: str) -> str:
+    return sha256 + EXTENSIONS[mime_type]
+
+
+def _checked_key(uri: str, scheme: str) -> str:
+    """The object key of a URI this storage made. Anything else is refused, so a URI from the database or a
+    request can never point outside the upload area.
+    """
+    if not uri.startswith(scheme):
+        raise ValueError(f"not a {scheme} URI")
+    key = uri[len(scheme) :]
+    if not _KEY.match(key):
+        raise ValueError("unexpected object key")
+    return key
+
+
+class LocalFiles:
+    scheme = "local://"
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+
+    async def put(self, sha256: str, mime_type: str, data: bytes) -> str:
+        key = object_key(sha256, mime_type)
+        path = self.root / key
+        if not path.exists():
+            self.root.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".part")
+            await asyncio.to_thread(tmp.write_bytes, data)
+            tmp.replace(path)  # atomic: a crash never leaves a half-written file under the final name
+        return self.scheme + key
+
+    async def get(self, uri: str) -> bytes:
+        return await asyncio.to_thread((self.root / _checked_key(uri, self.scheme)).read_bytes)

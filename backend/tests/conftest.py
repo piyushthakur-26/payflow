@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 
 import pytest
 from sqlalchemy import Engine, text
@@ -36,3 +37,14 @@ def db_engine() -> Engine:
     reset(engine)
     load(engine, build_world(7))
     return engine
+
+
+@pytest.fixture
+def clean_db(db_engine: Engine) -> Iterator[Engine]:
+    """For tests that write runs, postings or bank approvals: put the seeded ERP back afterwards."""
+    from backend.datagen.world import build_world
+    from backend.db.seed import load, reset
+
+    yield db_engine
+    reset(db_engine)
+    load(db_engine, build_world(7))
