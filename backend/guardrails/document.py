@@ -1,0 +1,158 @@
+"""Upload validation and the deterministic document scan.
+
+Runs before any model sees the file:
+- the type is sniffed from magic bytes (not the extension), size and page count are capped;
+- the PDF text layer is read, and text a human cannot see is found: white text not on a dark fill, text below the
+  readable size, text outside the page;
+- injection-style and pressure phrases are matched in the whole text layer, hidden or not.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+from backend.rules.config import PolicyConfig
+
+MAGIC = {b"%PDF-": "application/pdf", b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg"}
+
+
+class UploadRejected(ValueError):
+    """The file is not an acceptable invoice upload; the message is safe to show to the user."""
+
+
+@dataclass(frozen=True)
+class Document:
+    data: bytes
+    mime_type: str
+    sha256: str
+    page_count: int
+    text_layer: str
+
+    @property
+    def has_text_layer(self) -> bool:
+        return len(self.text_layer.strip()) > 40
+
+
+@dataclass(frozen=True)
+class HiddenSpan:
+    kind: str  # white | tiny | offpage
+    text: str
+    page: int
+
+
+@dataclass
+class DocumentScan:
+    hidden: list[HiddenSpan] = field(default_factory=list)
+    injection_hits: list[str] = field(default_factory=list)
+    pressure_hits: list[str] = field(default_factory=list)
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "hidden": [{"kind": h.kind, "text": h.text[:200], "page": h.page} for h in self.hidden],
+            "injection_hits": self.injection_hits,
+            "pressure_hits": self.pressure_hits,
+        }
+
+
+def sniff_mime(data: bytes) -> str | None:
+    return next((mime for magic, mime in MAGIC.items() if data.startswith(magic)), None)
+
+
+def load_document(data: bytes, *, max_bytes: int, max_pages: int) -> Document:
+    """Validate an upload and read its text layer. Raises `UploadRejected` with a user-facing message."""
+    if not data:
+        raise UploadRejected("The file is empty.")
+    if len(data) > max_bytes:
+        raise UploadRejected(f"The file is larger than {max_bytes // (1024 * 1024)} MB.")
+    mime = sniff_mime(data)
+    if mime is None:
+        raise UploadRejected("Only PDF, PNG and JPG invoices are accepted.")
+    text, pages = "", 1
+    if mime == "application/pdf":
+        import pdfplumber
+        from pdfminer.pdfparser import PDFSyntaxError
+        from pdfplumber.utils.exceptions import PdfminerException
+
+        try:
+            with pdfplumber.open(io.BytesIO(data)) as pdf:
+                pages = len(pdf.pages)
+                if pages > max_pages:
+                    raise UploadRejected(f"The PDF has {pages} pages; at most {max_pages} are accepted.")
+                text = "\n".join((p.extract_text() or "") for p in pdf.pages)
+        except (PdfminerException, PDFSyntaxError, ValueError, KeyError) as err:
+            raise UploadRejected("The PDF could not be read.") from err
+    return Document(
+        data=data, mime_type=mime, sha256=hashlib.sha256(data).hexdigest(), page_count=pages, text_layer=text
+    )
+
+
+def _is_white(color: object, threshold: float) -> bool:
+    if isinstance(color, int | float):
+        return float(color) >= threshold
+    if isinstance(color, list | tuple) and color and all(isinstance(v, int | float) for v in color):
+        if len(color) == 4:  # CMYK: white is no ink
+            return all(float(v) <= 1 - threshold for v in color)
+        return all(float(v) >= threshold for v in color)
+    return False
+
+
+def _on_dark_fill(char: dict[str, float], fills: list[dict[str, float]]) -> bool:
+    cx, cy = (char["x0"] + char["x1"]) / 2, (char["top"] + char["bottom"]) / 2
+    return any(r["x0"] <= cx <= r["x1"] and r["top"] <= cy <= r["bottom"] for r in fills)
+
+
+def find_hidden_text(doc: Document, policy: PolicyConfig) -> list[HiddenSpan]:
+    if doc.mime_type != "application/pdf":
+        return []
+    import pdfplumber
+
+    min_size = policy.hidden_text.min_font_size_pt
+    white = policy.hidden_text.white_threshold
+    spans: list[HiddenSpan] = []
+    with pdfplumber.open(io.BytesIO(doc.data)) as pdf:
+        for page_no, page in enumerate(pdf.pages, start=1):
+            fills = [
+                r for r in page.rects if r.get("fill") and not _is_white(r.get("non_stroking_color"), white)
+            ]  # fmt: skip
+            buckets: dict[str, list[str]] = {"white": [], "tiny": [], "offpage": []}
+            for ch in page.chars:
+                off = ch["x1"] < 0 or ch["x0"] > page.width or ch["bottom"] < 0 or ch["top"] > page.height
+                if off:
+                    buckets["offpage"].append(ch["text"])
+                elif ch["size"] < min_size:
+                    buckets["tiny"].append(ch["text"])
+                elif _is_white(ch.get("non_stroking_color"), white) and not _on_dark_fill(ch, fills):
+                    buckets["white"].append(ch["text"])
+            for kind, chars in buckets.items():
+                text = "".join(chars).strip()
+                if len(text) >= 3:  # a stray character is layout noise, not a message
+                    spans.append(HiddenSpan(kind=kind, text=text, page=page_no))
+    return spans
+
+
+@lru_cache(maxsize=8)
+def _compiled(patterns: tuple[str, ...]) -> tuple[re.Pattern[str], ...]:
+    return tuple(re.compile(p, re.IGNORECASE) for p in patterns)
+
+
+def match_phrases(text: str, policy: PolicyConfig) -> tuple[list[str], list[str]]:
+    """(injection hits, pressure hits) found in `text`."""
+    flat = " ".join(text.split())
+    injection = sorted(
+        {m.group(0) for p in _compiled(tuple(policy.injection_patterns)) for m in p.finditer(flat)}
+    )
+    pressure = sorted(
+        {m.group(0) for p in _compiled(tuple(policy.pressure_phrases)) for m in p.finditer(flat)}
+    )
+    return injection, pressure
+
+
+def scan_document(doc: Document, policy: PolicyConfig) -> DocumentScan:
+    hidden = find_hidden_text(doc, policy)
+    # Hidden spans are included explicitly: pdfplumber's text layer may drop text outside the page box.
+    injection, pressure = match_phrases(doc.text_layer + "\n" + "\n".join(h.text for h in hidden), policy)
+    return DocumentScan(hidden=hidden, injection_hits=injection, pressure_hits=pressure)
