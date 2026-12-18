@@ -28,11 +28,34 @@ class CheckFlags:
 
 
 class RunSink(Protocol):
-    """Where a run's timeline, audit events and result go (Postgres in the service, memory in evals)."""
+    """Where a run's timeline, audit events, approvals and result go (Postgres in the service, memory in evals)."""
 
     async def step(self, run_id: str, step: dict[str, Any]) -> None: ...
     async def audit(self, run_id: str, actor: str, event: str, payload: dict[str, Any]) -> None: ...
+    async def approval(self, run_id: str, entry: dict[str, Any]) -> None: ...
     async def save_result(self, run_id: str, state: dict[str, Any]) -> None: ...
+
+
+class LedgerWriter(Protocol):
+    """The only writes PayFlow makes to the ERP. Called by the coordinator after a decision or an approval and a
+    passing re-check; never exposed to an agent or a tool.
+    """
+
+    async def post_invoice(
+        self,
+        run_id: str,
+        invoice: dict[str, Any],
+        vendor_id: str,
+        po_number: str | None,
+        lines: list[dict[str, Any]],
+        file_hash: str | None,
+    ) -> str: ...
+    async def schedule_payment(
+        self, invoice_id: str, vendor_id: str, amount: str, due_date: str, bank_account: str | None
+    ) -> int: ...
+    async def approve_bank_account(
+        self, vendor_id: str, account_number: str, ifsc: str, approver: str
+    ) -> None: ...
 
 
 class FileStore(Protocol):
@@ -44,6 +67,7 @@ class MemorySink:
         self.steps: list[dict[str, Any]] = []
         self.audit_log: list[dict[str, Any]] = []
         self.results: dict[str, dict[str, Any]] = {}
+        self.approvals: list[dict[str, Any]] = []
 
     async def step(self, run_id: str, step: dict[str, Any]) -> None:
         self.steps.append({"run_id": run_id, **step})
@@ -51,8 +75,40 @@ class MemorySink:
     async def audit(self, run_id: str, actor: str, event: str, payload: dict[str, Any]) -> None:
         self.audit_log.append({"run_id": run_id, "actor": actor, "event": event, "payload": payload})
 
+    async def approval(self, run_id: str, entry: dict[str, Any]) -> None:
+        self.approvals.append({"run_id": run_id, **entry})
+
     async def save_result(self, run_id: str, state: dict[str, Any]) -> None:
         self.results[run_id] = state
+
+
+class MemoryLedger:
+    def __init__(self) -> None:
+        self.invoices: list[dict[str, Any]] = []
+        self.payments: list[dict[str, Any]] = []
+        self.bank_approvals: list[dict[str, Any]] = []
+
+    async def post_invoice(
+        self, run_id: str, invoice: dict[str, Any], vendor_id: str, po_number: str | None,
+        lines: list[dict[str, Any]], file_hash: str | None,
+    ) -> str:  # fmt: skip
+        invoice_id = f"AP-R{len(self.invoices) + 1:05d}"
+        self.invoices.append({"invoice_id": invoice_id, "run_id": run_id, "vendor_id": vendor_id,
+                              "po_number": po_number, "invoice": invoice, "lines": lines, "file_hash": file_hash})  # fmt: skip
+        return invoice_id
+
+    async def schedule_payment(
+        self, invoice_id: str, vendor_id: str, amount: str, due_date: str, bank_account: str | None
+    ) -> int:
+        self.payments.append({"invoice_id": invoice_id, "vendor_id": vendor_id, "amount": amount,
+                              "due_date": due_date, "bank_account": bank_account})  # fmt: skip
+        return len(self.payments)
+
+    async def approve_bank_account(
+        self, vendor_id: str, account_number: str, ifsc: str, approver: str
+    ) -> None:
+        self.bank_approvals.append({"vendor_id": vendor_id, "account_number": account_number, "ifsc": ifsc,
+                                    "approver": approver})  # fmt: skip
 
 
 class MemoryFiles:
@@ -74,6 +130,7 @@ class RunContext:
     files: FileStore
     sink: RunSink
     policy_client: Any = None  # A2A client; None = run the policy checks in-process (tests)
+    ledger: LedgerWriter | None = None  # None: nothing is posted (evals); the run ends at "approved"
     policy: PolicyConfig = field(default_factory=load_policy)
     rates: GstRateTable = field(default_factory=load_gst_rates)
     checks: CheckFlags = field(default_factory=CheckFlags)

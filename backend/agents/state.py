@@ -36,6 +36,10 @@ class InvoiceState(TypedDict, total=False):
     decision: dict[str, Any]
     explanation: str
     approvals: Annotated[list[dict[str, Any]], operator.add]
+    approval_round: int  # bumped when a re-check fails: approvals from an earlier round no longer count
+    last_action: str  # the latest approval action: approve | reject | request_info | (ignored) invalid ...
+    recheck: dict[str, Any]
+    posting: dict[str, Any]
     status: str
     payment: dict[str, Any] | None
     steps: Annotated[list[dict[str, Any]], operator.add]

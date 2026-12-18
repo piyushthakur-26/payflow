@@ -10,7 +10,7 @@ from backend.agents.state import InvoiceState
 from backend.llm.base import LLMError
 from backend.llm.chain import MeteredLLM
 from backend.llm.prompts import render
-from backend.rules.decision import decide
+from backend.rules.decision import DecisionResult, decide
 from backend.rules.models import Decision, ExtractedInvoice, Finding, Severity
 
 
@@ -18,18 +18,25 @@ def current_findings(state: InvoiceState) -> list[Finding]:
     return [Finding.model_validate(f) for f in state.get("findings", [])]
 
 
+def decision_json(result: DecisionResult) -> dict[str, Any]:
+    return {
+        "decision": result.decision.value,
+        "reason_codes": [c.value for c in result.reason_codes],
+        "required_approvers": result.required_approvers,
+        "findings": [f.model_dump(mode="json") for f in result.findings],
+    }
+
+
 @agent_step("decide", "decision")
 async def decide_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
     invoice = ExtractedInvoice.model_validate(state["extracted"]) if state.get("extracted") else None
     result = decide(invoice, current_findings(state), ctx.policy)
+    decision = decision_json(result)
+    await ctx.sink.audit(state["run_id"], ctx.actor, "decision",
+                         {"decision": decision["decision"], "reasons": decision["reason_codes"]})  # fmt: skip
     return {
-        "decision": {
-            "decision": result.decision.value,
-            "reason_codes": [c.value for c in result.reason_codes],
-            "required_approvers": result.required_approvers,
-            "findings": [f.model_dump(mode="json") for f in result.findings],
-        },
-        "_detail": {"decision": result.decision.value, "reasons": [c.value for c in result.reason_codes]},
+        "decision": decision,
+        "_detail": {"decision": decision["decision"], "reasons": decision["reason_codes"]},
     }
 
 

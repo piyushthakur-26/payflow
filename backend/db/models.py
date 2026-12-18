@@ -19,12 +19,14 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -128,6 +130,10 @@ class APInvoiceRow(Base):
     """The AP ledger: invoices that were posted (approved), paid or not yet."""
 
     __tablename__ = "ap_invoices"
+    # One posting per run: a retried final step finds the posting instead of making a second one.
+    __table_args__ = (
+        Index("uq_ap_invoices_run_id", "run_id", unique=True, postgresql_where=text("run_id IS NOT NULL")),
+    )
     invoice_id: Mapped[str] = mapped_column(String(40), primary_key=True)
     vendor_id: Mapped[str] = mapped_column(ForeignKey("vendors.vendor_id"), index=True)
     invoice_number: Mapped[str] = mapped_column(String(64))
@@ -157,6 +163,7 @@ class PaymentRow(Base):
     """Simulated payments: PayFlow schedules them by due date; no money moves."""
 
     __tablename__ = "payments"
+    __table_args__ = (UniqueConstraint("invoice_id", name="uq_payments_invoice_id"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     invoice_id: Mapped[str] = mapped_column(ForeignKey("ap_invoices.invoice_id"), index=True)
     vendor_id: Mapped[str] = mapped_column(String(16))
@@ -224,6 +231,7 @@ class ApprovalRow(Base):
     role: Mapped[str] = mapped_column(String(60))
     action: Mapped[str] = mapped_column(String(16))  # approve | reject | request_info
     comment: Mapped[str | None] = mapped_column(Text)
+    round: Mapped[int] = mapped_column(Integer, server_default="0")
     created_at: Mapped[dt.datetime] = _now()
 
 

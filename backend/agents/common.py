@@ -34,14 +34,15 @@ def emit(runtime: Runtime[RunContext], event: dict[str, Any]) -> None:
 
 
 def agent_step(
-    name: str, agent: str, *, on_error: ReasonCode = ReasonCode.INTERNAL_ERROR
+    name: str, agent: str, *, on_error: ReasonCode = ReasonCode.INTERNAL_ERROR, loop_guard: bool = True
 ) -> Callable[[NodeFn], GraphNode]:
     """Wrap a node: loop guard, per-node timeout, timeline entry, usage accounting and fail-closed errors.
 
     An unexpected error becomes a hold-severity finding (`on_error`) instead of crashing the run: the invoice ends in
     HOLD with a reason, never in APPROVE. LangGraph's own control-flow exceptions (interrupts) pass through.
     A node entered more than `max_node_visits` times in one (sub-)graph does not run again: routing bugs and
-    model-driven retry loops end in a hold instead of spending the token budget.
+    model-driven retry loops end in a hold instead of spending the token budget. Human-driven steps (approval)
+    opt out: a reviewer may ask for information any number of times.
     """
 
     def wrap(fn: NodeFn) -> GraphNode:
@@ -57,7 +58,7 @@ def agent_step(
             status, error = "ok", None
             visits = state.get("node_visits", []).count(name)
             try:
-                if visits >= ctx.policy.runtime.max_node_visits:
+                if loop_guard and visits >= ctx.policy.runtime.max_node_visits:
                     status, error = "error", f"{name} entered {visits + 1} times: loop stopped"
                     update = {"findings": [_error_finding(ReasonCode.INTERNAL_ERROR, error, name)]}
                 else:

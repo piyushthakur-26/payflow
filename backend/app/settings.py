@@ -41,7 +41,8 @@ class Settings(BaseSettings):
     database_url_readonly: str = "postgresql://payflow_reader:payflow_reader@localhost:5432/payflow"
 
     # Services
-    policy_agent_url: str = "http://localhost:8001"
+    # Empty: run the policy checks in-process (tests, offline evals). Set it to use the A2A service.
+    policy_agent_url: str = ""
     policy_agent_timeout_s: float = 10.0
     a2a_shared_token: str = "dev-a2a-token"  # noqa: S105 - local default, overridden in every deployment
     mcp_auth_token: str = "dev-mcp-token"  # noqa: S105

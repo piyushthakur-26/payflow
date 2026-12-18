@@ -251,6 +251,7 @@ async def main_async(args: argparse.Namespace) -> int:
 
 def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per in-process A2A call is noise here
+    logging.getLogger("a2a").setLevel(logging.WARNING)  # the client logs the whole agent card on connect
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
