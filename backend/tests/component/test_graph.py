@@ -23,7 +23,8 @@ FULL_PATH = [
     "policy",
     "decide",
     "explain",
-    "finalize",
+    "recheck",
+    "schedule",
 ]
 
 
@@ -48,7 +49,7 @@ async def test_clean_invoice_takes_the_full_path_once() -> None:
     assert nodes(out) == FULL_PATH
     assert out["node_visits"] == FULL_PATH
     assert all(st["status"] == "ok" for st in out["steps"])
-    assert ctx.sink.audit_log[-1]["event"] == "decision"
+    assert [a["event"] for a in ctx.sink.audit_log] == ["decision", "approved"]
     assert [st["node"] for st in ctx.sink.steps] == FULL_PATH
 
 
@@ -134,8 +135,10 @@ async def test_unreadable_upload_routes_straight_to_the_decision() -> None:
     run_id = str(uuid.uuid4())
     state = {"run_id": run_id, "file_uri": uri, "file_name": "broken.pdf", "source": "eval", "mime_type": ""}
     out = await run_invoice(build_graph(InMemorySaver()), state, ctx)
-    assert nodes(out) == ["ingest", "decide", "explain", "finalize"]
+    assert nodes(out) == ["ingest", "decide", "explain", "request_approval"]
     assert out["decision"]["decision"] == "HOLD"
+    assert out["status"] == "awaiting_approval"
+    assert "__interrupt__" in out
 
 
 async def test_extraction_failure_holds() -> None:
@@ -157,7 +160,8 @@ async def test_explanation_failure_does_not_change_the_decision() -> None:
     out = await run_spec(s, ctx)
     assert out["decision"]["decision"] == s.expected_decision.value
     assert out["explanation"]
-    assert out["steps"][-2]["detail"]["source"] == "template"
+    explain = next(st for st in out["steps"] if st["node"] == "explain")
+    assert explain["detail"]["source"] == "template"
 
 
 async def test_node_exception_fails_closed(monkeypatch) -> None:

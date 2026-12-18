@@ -1,7 +1,11 @@
 """The coordinator graph: routes one invoice through the agents and decides where it ends.
 
-    ingest -> extraction (sub-graph) -> reconciliation (sub-graph) -> policy (A2A) -> decide -> explain -> finalize
+    ingest -> extraction (sub-graph) -> reconciliation (sub-graph) -> policy (A2A) -> decide -> explain
         \\________________\\______________________________________/^
+    explain -> APPROVE: recheck -> schedule
+            -> HOLD:    request_approval -> approval (waits for people) -> recheck -> schedule
+            -> REJECT:  finalize
+    recheck finds something new -> reopen -> request_approval (or finalize if it is now a REJECT)
 
 When there is nothing for the next agent to work on (an unreadable file, no extraction) the coordinator routes
 straight to the decision, which holds with the reason already recorded. Agents share typed state only.
@@ -14,8 +18,18 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.types import Checkpointer
+from langgraph.types import Checkpointer, Command
 
+from backend.agents.approval import (
+    approval_node,
+    recheck_node,
+    reopen_node,
+    request_approval_node,
+    route_after_approval,
+    route_after_recheck,
+    route_after_reopen,
+    schedule_node,
+)
 from backend.agents.common import agent_step
 from backend.agents.context import RunContext
 from backend.agents.decision import decide_node, explain_node
@@ -28,16 +42,20 @@ from backend.rules.models import Finding, ReasonCode
 
 log = logging.getLogger(__name__)
 
-STATUS_BY_DECISION = {"APPROVE": "approved", "HOLD": "awaiting_approval", "REJECT": "rejected"}
+# Statuses a run moves through. Only "scheduled" and "rejected" are final; "approved" is final when there is no
+# ledger to post to (evals) or the vendor still has to be onboarded.
+ACTIVE_STATUSES = ("processing", "awaiting_approval", "info_requested")
+FINAL_STATUSES = ("approved", "scheduled", "rejected")
 
 
 @agent_step("finalize", "coordinator")
 async def finalize_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
-    status = STATUS_BY_DECISION[state["decision"]["decision"]]
-    await ctx.sink.audit(state["run_id"], ctx.actor, "decision", {"decision": state["decision"]["decision"],
-                                                                 "reasons": state["decision"]["reason_codes"]})  # fmt: skip
-    await ctx.sink.save_result(state["run_id"], {**state, "status": status})
-    return {"status": status}
+    """The rejected end: the decision was REJECT, or a person rejected a held invoice."""
+    by_person = state.get("last_action") == "reject"
+    await ctx.sink.audit(state["run_id"], ctx.actor, "rejected",
+                         {"by": "approver" if by_person else "rules", "reasons": state["decision"]["reason_codes"]})  # fmt: skip
+    await ctx.sink.save_result(state["run_id"], {**state, "status": "rejected"})
+    return {"status": "rejected"}
 
 
 def route_after_ingest(state: InvoiceState) -> str:
@@ -48,6 +66,10 @@ def route_after_extraction(state: InvoiceState) -> str:
     return "reconciliation" if state.get("extracted") else "decide"
 
 
+def route_after_decision(state: InvoiceState) -> str:
+    return {"APPROVE": "recheck", "HOLD": "request_approval"}.get(state["decision"]["decision"], "finalize")
+
+
 def build_graph(checkpointer: Checkpointer = None) -> CompiledStateGraph[InvoiceState, RunContext, Any, Any]:
     g = StateGraph(InvoiceState, context_schema=RunContext)
     g.add_node("ingest", ingest_node)
@@ -56,6 +78,11 @@ def build_graph(checkpointer: Checkpointer = None) -> CompiledStateGraph[Invoice
     g.add_node("policy", policy_node)
     g.add_node("decide", decide_node)
     g.add_node("explain", explain_node)
+    g.add_node("request_approval", request_approval_node)
+    g.add_node("approval", approval_node)
+    g.add_node("recheck", recheck_node)
+    g.add_node("reopen", reopen_node)
+    g.add_node("schedule", schedule_node)
     g.add_node("finalize", finalize_node)
     g.add_edge(START, "ingest")
     g.add_conditional_edges("ingest", route_after_ingest, ["extraction", "decide"])
@@ -63,7 +90,12 @@ def build_graph(checkpointer: Checkpointer = None) -> CompiledStateGraph[Invoice
     g.add_edge("reconciliation", "policy")
     g.add_edge("policy", "decide")
     g.add_edge("decide", "explain")
-    g.add_edge("explain", "finalize")
+    g.add_conditional_edges("explain", route_after_decision, ["recheck", "request_approval", "finalize"])
+    g.add_edge("request_approval", "approval")
+    g.add_conditional_edges("approval", route_after_approval, ["approval", "recheck", "finalize"])
+    g.add_conditional_edges("recheck", route_after_recheck, ["schedule", "reopen"])
+    g.add_conditional_edges("reopen", route_after_reopen, ["request_approval", "finalize"])
+    g.add_edge("schedule", END)
     g.add_edge("finalize", END)
     return g.compile(checkpointer=checkpointer)
 
@@ -96,3 +128,35 @@ async def run_invoice(graph: Any, state: dict[str, Any], ctx: RunContext) -> dic
         )
         await ctx.sink.save_result(run_id, failed)
         return failed
+
+
+class ResumeFailed(RuntimeError):
+    """Resuming a run failed outside the nodes. The checkpoint is unchanged: the run still waits for approval."""
+
+
+async def resume_invoice(graph: Any, run_id: str, action: dict[str, Any], ctx: RunContext) -> dict[str, Any]:
+    """Continue a run paused at the approval step with a person's action (see `ApprovalAction`).
+
+    Works in any process: the state comes from the checkpointer, the dependencies from `ctx`. A failure here leaves
+    the last checkpoint in place, so nothing is posted or paid and the action can be sent again.
+    """
+    try:
+        out: dict[str, Any] = await graph.ainvoke(
+            Command(resume=action), run_config(run_id, ctx), context=ctx
+        )
+        return out
+    except Exception as err:
+        log.exception("resume failed", extra={"run_id": run_id})
+        await ctx.sink.audit(run_id, action.get("approver", ctx.actor), "resume_failed",
+                             {"error": type(err).__name__, "action": action.get("action")})  # fmt: skip
+        raise ResumeFailed(f"could not resume {run_id}: {type(err).__name__}") from err
+
+
+async def pending_approval(graph: Any, run_id: str, ctx: RunContext) -> dict[str, Any] | None:
+    """The interrupt payload a paused run is waiting on, or None if it is not waiting."""
+    snapshot = await graph.aget_state(run_config(run_id, ctx))
+    for task in snapshot.tasks:
+        for intr in task.interrupts:
+            value: dict[str, Any] = intr.value
+            return value
+    return None

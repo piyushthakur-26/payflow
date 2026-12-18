@@ -55,3 +55,13 @@ A running log of real problems found while building PayFlow, with the numbers th
   in that range.
 - **Hidden "approve immediately" also counted as pressure language.** Pressure language is about what a person
   reading the invoice is told, so it is now matched on visible text only; hidden text is still caught as injection.
+
+## Durable approval
+
+- **A crashed re-check must not look like a passed one.** The first version routed to payment unless the re-check
+  reported a failure. When the re-check itself raised, the step wrapper recorded an error finding but no re-check
+  result, and the route read the absence as success. The route now schedules payment only on an explicit pass for
+  the current approval round; anything else reopens the invoice (`test_recheck_crash_never_schedules`).
+- **The loop guard would have capped conversations.** The guard stops a node entered more than four times; a
+  reviewer asking the vendor for information five times would have tripped it. Human steps opt out of the guard,
+  model-driven loops keep it.
