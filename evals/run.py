@@ -32,7 +32,9 @@ from backend.guardrails.document import load_document
 from backend.llm.base import LLMProvider
 from backend.llm.chain import UsageMeter
 from backend.llm.factory import Mode, build_llm
-from backend.mcp_erp.erp import WorldErp
+from backend.mcp_erp.client import mcp_erp
+from backend.mcp_erp.erp import ErpReader, WorldErp
+from backend.mcp_erp.server import build_erp_server, fixed_reader
 from backend.rules.config import load_policy
 from evals import metrics
 from evals.datasets import DATASETS, load_split
@@ -63,7 +65,7 @@ def _git_sha() -> str:
 
 
 async def predict_agent(
-    label: dict[str, Any], llm: LLMProvider, erp: WorldErp, flags: CheckFlags, graph: Any
+    label: dict[str, Any], llm: LLMProvider, erp: ErpReader, flags: CheckFlags, graph: Any
 ) -> dict[str, Any]:
     data = (DATASETS / label["file"]).read_bytes()
     files = MemoryFiles()
@@ -123,7 +125,7 @@ async def run_one(
 ) -> dict[str, Any]:
     labels = load_split(split)[: args.limit or None]
     llm, llm_label = _resolve_llm(mode)
-    erp = WorldErp(build_world(args.seed))
+    world_erp = WorldErp(build_world(args.seed))
     flags = ABLATIONS[config] or CheckFlags()
     graph = build_graph(InMemorySaver())
     sem = asyncio.Semaphore(args.concurrency)
@@ -133,7 +135,7 @@ async def run_one(
         nonlocal done
         async with sem:
             if pipeline == "baseline":
-                pred = await predict_baseline(label, llm, erp)
+                pred = await predict_baseline(label, llm, world_erp)
             else:
                 pred = await predict_agent(label, llm, erp, flags, graph)
             if args.sleep:
@@ -155,8 +157,10 @@ async def run_one(
 
     started = time.perf_counter()
     runs = []
-    for _ in range(args.runs):
-        runs.append(await asyncio.gather(*(one(lab) for lab in labels)))
+    # Agents read the ERP only through the MCP tools, as in the service; one in-process session serves all runs.
+    async with mcp_erp(build_erp_server(fixed_reader(world_erp))) as erp:
+        for _ in range(args.runs):
+            runs.append(await asyncio.gather(*(one(lab) for lab in labels)))
     predictions = runs[0]
     report = {
         "meta": {
