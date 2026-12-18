@@ -446,7 +446,10 @@ class _Builder:
         if scenario == "split_invoice":
             return float(self.limit) * self.rng.uniform(0.86, 0.97)
         if scenario == "clean_large" and self.rng.random() < 0.25:
-            return float(self.policy.approval.dual_approval_limit_inr) * self.rng.uniform(1.05, 1.6)
+            big = float(self.policy.approval.dual_approval_limit_inr) * self.rng.uniform(1.05, 1.6)
+            # Only a vendor that usually bills in this range can send a clean invoice this large; for anyone else
+            # it would rightly be an amount outlier.
+            return big if big <= 2 * typical else amount
         return amount
 
     def fit_band(self, lines: list[InvoiceLine], intra: bool, scenario: str) -> None:
@@ -507,7 +510,10 @@ class _Builder:
         elif scenario == "qty_over_received":
             big = max(po.lines, key=lambda ln: ln.qty)
             if big.qty < 4:
-                big.qty = Decimal(4) + big.qty
+                # More units at a lower price, so the order value (and the vendor's usual invoice size) holds.
+                new_qty = Decimal(4) + big.qty
+                big.unit_price = round2(big.unit_price * big.qty / new_qty)
+                big.qty = new_qty
                 ordered[big.line_no] = big.qty
                 billed[big.line_no] = big.qty
             received[big.line_no] = (big.qty * Decimal(rng.uniform(0.5, 0.8))).to_integral_value()
@@ -659,7 +665,7 @@ class _Builder:
 
         if scenario.startswith("dup_"):
             assert number is not None
-            status = "paid" if scenario.endswith("paid") else "posted"
+            status = "paid" if scenario in ("dup_exact_paid", "dup_renumbered_paid") else "posted"
             original_day = day - dt.timedelta(days=rng.randint(3, 25))
             original_number = number
             if scenario == "dup_same_amount":

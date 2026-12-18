@@ -1615,11 +1615,11 @@ dev = [
 ]
 eval = [{ name = "rich", specifier = ">=13.9" }]
 policy = [
-    { name = "a2a-sdk", extras = ["http-server"], specifier = ">=0.3" },
+    { name = "a2a-sdk", extras = ["http-server"], specifier = ">=1.4" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
 ]
 serve = [
-    { name = "a2a-sdk", specifier = ">=0.3" },
+    { name = "a2a-sdk", specifier = ">=1.4" },
     { name = "alembic", specifier = ">=1.14" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "google-cloud-storage", specifier = ">=2.18" },

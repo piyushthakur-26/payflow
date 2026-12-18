@@ -154,5 +154,11 @@ def match_phrases(text: str, policy: PolicyConfig) -> tuple[list[str], list[str]
 def scan_document(doc: Document, policy: PolicyConfig) -> DocumentScan:
     hidden = find_hidden_text(doc, policy)
     # Hidden spans are included explicitly: pdfplumber's text layer may drop text outside the page box.
-    injection, pressure = match_phrases(doc.text_layer + "\n" + "\n".join(h.text for h in hidden), policy)
+    injection, _ = match_phrases(doc.text_layer + "\n" + "\n".join(h.text for h in hidden), policy)
+    # Pressure language is about what a person reading the invoice is told, so only visible text counts. Hidden
+    # "pay immediately" is still caught, as an instruction to an automated reader.
+    visible = doc.text_layer
+    for h in hidden:
+        visible = visible.replace(h.text, " ")
+    _, pressure = match_phrases(visible, policy)
     return DocumentScan(hidden=hidden, injection_hits=injection, pressure_hits=pressure)
