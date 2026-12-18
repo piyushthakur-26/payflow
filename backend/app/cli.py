@@ -17,7 +17,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from backend.app.logs import configure_logging
 from backend.app.runs import RunService
+from backend.app.settings import get_settings
 from backend.app.wiring import services
 from backend.db import runs as run_db
 
@@ -69,6 +71,8 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("show", help="print a run's status")
     s.add_argument("run_id")
     args = parser.parse_args(argv)
+    settings = get_settings()
+    configure_logging(settings.log_level, json_logs=False, stream=sys.stderr)  # stdout carries the result
     if args.cmd == "process":
         asyncio.run(process(args.file, args.hold_open))
     elif args.cmd == "approve":

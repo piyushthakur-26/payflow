@@ -8,16 +8,18 @@ does not rely on the API for the two-approver rule.
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
 
 from backend.agents.approval import ApprovalAction
 from backend.agents.coordinator import ACTIVE_STATUSES, pending_approval, resume_invoice, run_invoice
+from backend.app.budget import check_daily_budget, record_usage
 from backend.app.storage import FileStorage
 from backend.app.wiring import Services
 from backend.db import runs as run_db
-from backend.guardrails.document import UploadRejected, load_document
+from backend.guardrails.document import UploadRejected, validate_upload
 
 
 class RunNotFound(LookupError):
@@ -36,12 +38,20 @@ class InvalidAction(ValueError):
     pass
 
 
+@dataclass(frozen=True)
+class StoredUpload:
+    uri: str
+    sha256: str
+    mime_type: str
+    file_name: str
+
+
 async def store_upload(
-    files: FileStorage, data: bytes, *, max_bytes: int, max_pages: int
-) -> tuple[str, str, str]:
-    """Validate and store an upload: (uri, sha256, mime type). Raises `UploadRejected`."""
-    doc = load_document(data, max_bytes=max_bytes, max_pages=max_pages)
-    return await files.put(doc.sha256, doc.mime_type, data), doc.sha256, doc.mime_type
+    files: FileStorage, data: bytes, file_name: str | None, *, max_bytes: int, max_pages: int
+) -> StoredUpload:
+    """Validate and store an upload. Raises `UploadRejected` with a message safe to show."""
+    doc, name = validate_upload(data, file_name, max_bytes=max_bytes, max_pages=max_pages)
+    return StoredUpload(await files.put(doc.sha256, doc.mime_type, data), doc.sha256, doc.mime_type, name)
 
 
 class RunService:
@@ -53,21 +63,34 @@ class RunService:
     ) -> dict[str, Any]:
         """Validate, store and register an upload. Returns the initial graph state; nothing has run yet."""
         s = self.svc.settings
-        uri, sha256, mime = await store_upload(
-            self.svc.files, data, max_bytes=int(s.max_upload_mb * 1024 * 1024), max_pages=s.max_pages
+        up = await store_upload(
+            self.svc.files,
+            data,
+            file_name,
+            max_bytes=int(s.max_upload_mb * 1024 * 1024),
+            max_pages=s.max_pages,
         )
         run_id = str(uuid.uuid4())
         await run_db.create_run(
-            run_id, source=source, file_name=file_name[:255], file_hash=sha256, file_uri=uri, mime_type=mime,
-            sample_id=sample_id,
+            run_id, source=source, file_name=up.file_name, file_hash=up.sha256, file_uri=up.uri,
+            mime_type=up.mime_type, sample_id=sample_id,
         )  # fmt: skip
-        return {"run_id": run_id, "file_uri": uri, "file_name": file_name[:255], "source": source,
-                "mime_type": mime}  # fmt: skip
+        return {"run_id": run_id, "file_uri": up.uri, "file_name": up.file_name, "source": source,
+                "mime_type": up.mime_type}  # fmt: skip
+
+    async def check_budget(self) -> None:
+        """Raises `DailyBudgetExceeded` (with a message for the user) once today's model spend reaches the cap."""
+        await check_daily_budget(self.svc.settings.daily_llm_budget_inr)
 
     async def run(self, state: dict[str, Any]) -> dict[str, Any]:
-        return await run_invoice(self.svc.graph, state, self.svc.context())
+        ctx = self.svc.context()
+        try:
+            return await run_invoice(self.svc.graph, state, ctx)
+        finally:
+            await record_usage(state["run_id"], ctx.meter.calls)
 
     async def start(self, data: bytes, file_name: str, **kw: Any) -> dict[str, Any]:
+        await self.check_budget()
         return await self.run(await self.create(data, file_name, **kw))
 
     async def act(self, run_id: str, payload: dict[str, Any]) -> dict[str, Any]:

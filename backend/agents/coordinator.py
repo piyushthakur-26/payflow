@@ -28,6 +28,7 @@ from backend.agents.approval import (
     route_after_approval,
     route_after_recheck,
     route_after_reopen,
+    route_after_schedule,
     schedule_node,
 )
 from backend.agents.common import agent_step
@@ -95,7 +96,7 @@ def build_graph(checkpointer: Checkpointer = None) -> CompiledStateGraph[Invoice
     g.add_conditional_edges("approval", route_after_approval, ["approval", "recheck", "finalize"])
     g.add_conditional_edges("recheck", route_after_recheck, ["schedule", "reopen"])
     g.add_conditional_edges("reopen", route_after_reopen, ["request_approval", "finalize"])
-    g.add_edge("schedule", END)
+    g.add_conditional_edges("schedule", route_after_schedule, {"end": END, "reopen": "reopen"})
     g.add_edge("finalize", END)
     return g.compile(checkpointer=checkpointer)
 

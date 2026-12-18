@@ -43,7 +43,8 @@ from fastapi import FastAPI
 from pydantic import ValidationError
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from backend.app.settings import get_settings
+from backend.app.logs import configure_logging
+from backend.app.settings import get_settings, require_production_ready
 from backend.rules.config import PolicyConfig, load_policy
 from policy_agent.checks import run_checks
 from policy_agent.contract import CONTRACT_VERSION, SKILL_ID, PolicyRequest
@@ -168,9 +169,15 @@ def build_app(token: str, base_url: str, policy: PolicyConfig | None = None) -> 
     return app
 
 
+LOCAL_URL = "http://localhost:8001"
+
+
 def _app() -> FastAPI:
     settings = get_settings()
-    return build_app(settings.a2a_shared_token, settings.policy_agent_url)
+    require_production_ready(settings, "policy")
+    configure_logging(settings.log_level, settings.log_json)
+    # POLICY_AGENT_URL is where the coordinator finds this service, and so the URL its agent card advertises.
+    return build_app(settings.a2a_shared_token, settings.policy_agent_url or LOCAL_URL)
 
 
 app = _app()

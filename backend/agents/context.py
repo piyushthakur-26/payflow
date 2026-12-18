@@ -58,6 +58,16 @@ class LedgerWriter(Protocol):
     ) -> None: ...
 
 
+class InFlightSource(Protocol):
+    """Other invoices being processed or waiting for approval: not in the ledger yet, but a duplicate or a split
+    can hide among them.
+    """
+
+    async def find(
+        self, run_id: str, vendor_id: str | None, file_hash: str | None
+    ) -> list[dict[str, Any]]: ...
+
+
 class FileStore(Protocol):
     async def get(self, uri: str) -> bytes: ...
 
@@ -131,6 +141,9 @@ class RunContext:
     sink: RunSink
     policy_client: Any = None  # A2A client; None = run the policy checks in-process (tests)
     ledger: LedgerWriter | None = None  # None: nothing is posted (evals); the run ends at "approved"
+    in_flight: InFlightSource | None = (
+        None  # None: only the ledger is compared (evals, one invoice at a time)
+    )
     policy: PolicyConfig = field(default_factory=load_policy)
     rates: GstRateTable = field(default_factory=load_gst_rates)
     checks: CheckFlags = field(default_factory=CheckFlags)

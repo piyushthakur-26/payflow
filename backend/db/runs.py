@@ -10,7 +10,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 
 from backend.db import models as m
 from backend.db.engine import session
@@ -86,6 +86,28 @@ class SqlSink:
         async with session() as s:
             await s.execute(update(m.RunRow).where(m.RunRow.run_id == run_id).values(**summary(state)))
             await s.commit()
+
+
+class SqlInFlight:
+    """Runs not yet posted (being processed or waiting for a person), from the `runs` summary rows."""
+
+    ACTIVE = ("processing", "awaiting_approval", "info_requested", "approved")
+
+    async def find(self, run_id: str, vendor_id: str | None, file_hash: str | None) -> list[dict[str, Any]]:
+        same = [m.RunRow.file_hash == file_hash] if file_hash else []
+        if vendor_id:
+            same.append(m.RunRow.vendor_id == vendor_id)
+        if not same:
+            return []
+        q = select(m.RunRow).where(m.RunRow.run_id != run_id, m.RunRow.status.in_(self.ACTIVE), or_(*same))
+        async with session() as s:
+            rows = (await s.execute(q.order_by(m.RunRow.created_at.desc()).limit(200))).scalars().all()
+        return [
+            {"run_id": r.run_id, "vendor_id": r.vendor_id, "invoice_number": r.invoice_number,
+             "invoice_date": r.invoice_date.isoformat() if r.invoice_date else None,
+             "total": str(r.invoice_total) if r.invoice_total is not None else None, "file_hash": r.file_hash}
+            for r in rows
+        ]  # fmt: skip
 
 
 async def create_run(
