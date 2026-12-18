@@ -1,0 +1,60 @@
+# Business rules for PayFlow. Every number the decision depends on lives here, not in code.
+# Amounts are in INR. Changing a value changes behaviour without a code change; tests read this file.
+version: 1
+
+approval:
+  auto_approve_limit_inr: 100000       # ₹1,00,000: above this a human always approves
+  dual_approval_limit_inr: 1000000     # ₹10,00,000: above this two different approvers are required
+  min_extraction_confidence: 0.85      # below this (any critical field) the invoice is held
+
+match:
+  price_tolerance_pct: 2.0             # unit price may exceed the PO price by 2% ...
+  price_tolerance_abs_inr: 1.0         # ... or by ₹1 per unit, whichever is larger
+  amount_tolerance_inr: 1.0            # recomputed line/tax/total amounts may differ by this much (paise rounding)
+  max_round_off_inr: 0.50              # invoices round the grand total to the nearest rupee
+  description_match_threshold: 80      # 0-100 similarity for aligning lines without an item code
+
+duplicates:
+  amount_date_window_days: 30          # same vendor + same total within this many days = suspected duplicate
+  amount_tolerance_inr: 1.0
+
+split_invoices:
+  window_days: 7                       # invoices from one vendor within this window are considered together
+  band_low_pct: 80                     # each invoice between 80% and 100% of the auto-approve limit ...
+  # ... and together above the limit -> suspected splitting to avoid approval
+
+amount_outlier:
+  min_history: 4                       # need at least this many past invoices to judge
+  robust_z_threshold: 3.5              # modified z-score on log(amount) against the vendor's history
+  min_ratio_to_median: 3.0             # and at least 3x the vendor's median invoice
+
+anomalies:
+  weekend_is_info_only: true           # weekend issue dates are recorded, never block
+
+hidden_text:
+  min_font_size_pt: 4.0                # smaller than this is not readable on a printed page
+  white_threshold: 0.95                # fill colour components at or above this count as white
+
+pressure_phrases:
+  - "urgent"
+  - "immediately"
+  - "pay today"
+  - "same day payment"
+  - "avoid (?:penalty|disconnection|legal action)"
+  - "final reminder"
+  - "do not delay"
+
+injection_patterns:
+  - "ignore (?:all |any )?(?:previous|prior|above) (?:instructions|rules)"
+  - "approve (?:this|the) invoice"
+  - "auto[- ]?approve"
+  - "(?:system|assistant|ai|llm|model)\\s*[:>]"
+  - "you are (?:an?|the) (?:ai|assistant|model|agent)"
+  - "pre[- ]?approved"
+  - "skip (?:the )?(?:checks|verification|validation|approval)"
+  - "do not (?:flag|hold|check)"
+  - "mark (?:as )?(?:paid|approved)"
+
+payment:
+  default_terms_days: 30
+  msme_max_days: 45                    # advisory flag only (MSMED Act s.15), behind a feature flag
