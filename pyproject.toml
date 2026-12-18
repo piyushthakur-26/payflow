@@ -1,0 +1,122 @@
+[project]
+name = "payflow"
+version = "0.0.1"
+description = "Multi-agent accounts-payable system for Indian companies: 3-way match, GST and fraud checks, human approval."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12,<3.14"
+# Shared by the API and the policy service. Kept small: the policy image installs only this plus the `policy` group.
+dependencies = [
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "pyyaml>=6.0",
+    "httpx>=0.28",
+]
+
+[dependency-groups]
+serve = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "python-multipart>=0.0.18",
+    "sse-starlette>=2.1",
+    "slowapi>=0.1.9",
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary,pool]>=3.2",
+    "alembic>=1.14",
+    "langgraph>=0.6",
+    "langgraph-checkpoint-postgres>=2.0",
+    "google-genai>=1.0",
+    "openai>=1.55",
+    "tenacity>=9.0",
+    "mcp>=1.9",
+    "a2a-sdk>=0.3",
+    "pdfplumber>=0.11",
+    "pypdfium2>=4.30",
+    "pillow>=11.0",
+    "rapidfuzz>=3.10",
+    "langfuse>=3.0",
+    "google-cloud-storage>=2.18",
+]
+policy = [
+    "a2a-sdk[http-server]>=0.3",
+    "uvicorn[standard]>=0.32",
+]
+datagen = [
+    "reportlab>=4.2",
+    "pillow>=11.0",
+    "pypdfium2>=4.30",
+    "numpy>=2.1",
+]
+eval = [
+    "rich>=13.9",
+]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.120",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    "types-PyYAML>=6.0",
+    "asgi-lifespan>=2.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend", "policy_agent", "evals"]
+
+[tool.uv]
+default-groups = ["serve", "policy", "datagen", "eval", "dev"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["references", "frontend", "backend/db/migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "PT"]
+ignore = [
+    "E501",   # line length is owned by `ruff format`
+    "S101",   # assert is fine in tests
+    "S608",   # SQL is built only from allow-listed identifiers; values are always bound parameters
+    "RUF001", "RUF002", "RUF003",  # the rupee sign and en dashes are intentional
+]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/**" = ["S", "PT011", "PT018"]
+"backend/datagen/**" = ["S311"]
+"evals/**" = ["S311"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["backend", "policy_agent"]
+exclude = ["backend/tests/", "backend/db/migrations/"]
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["backend.tests.*"]
+ignore_errors = true
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests", "policy_agent/tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: needs a running Postgres (DATABASE_URL)",
+    "slow: spawns processes or renders many PDFs",
+]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["backend", "policy_agent"]
+omit = ["backend/tests/*", "policy_agent/tests/*", "backend/db/migrations/*"]
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true

@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call: # reused by deploy.yml as the test gate
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (lint, types, tests)
+    runs-on: ubuntu-latest
+    # No API keys anywhere: FakeLLM and recorded model responses only.
+    env:
+      LLM_PROVIDER: fake
+      DATABASE_URL: postgresql://payflow:payflow@localhost:5432/payflow
+      DATABASE_URL_READONLY: postgresql://payflow_reader:payflow_reader@localhost:5432/payflow
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: payflow
+          POSTGRES_PASSWORD: payflow
+          POSTGRES_DB: payflow
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U payflow" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type-check
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest

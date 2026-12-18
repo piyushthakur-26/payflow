@@ -1,0 +1,19 @@
+# Local stack: Postgres, the API (migrates and seeds on start), the A2A policy service and the web app.
+#   docker compose up --build
+# Runs with no API keys (LLM_PROVIDER=fake) unless .env sets them.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: payflow
+      POSTGRES_PASSWORD: payflow
+      POSTGRES_DB: payflow
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payflow"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  pgdata:
