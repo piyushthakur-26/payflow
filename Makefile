@@ -32,7 +32,7 @@ endif
 
 db-local: ## Create the payflow role and database on a local Postgres server (no Docker)
 	@$(PSQL_ADMIN) -tc "select 1 from pg_roles where rolname='payflow'" | grep -q 1 || \
-		$(PSQL_ADMIN) -c "create role payflow login createdb password 'payflow'"
+		$(PSQL_ADMIN) -c "create role payflow login createdb createrole password 'payflow'"
 	@$(PSQL_ADMIN) -tc "select 1 from pg_database where datname='payflow'" | grep -q 1 || \
 		$(PSQL_ADMIN) -c "create database payflow owner payflow"
 
