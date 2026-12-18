@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import datetime as dt
 import json
+import logging
 import subprocess
 import sys
 import time
@@ -21,8 +22,10 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import httpx
 from langgraph.checkpoint.memory import InMemorySaver
 
+from backend.agents.a2a_client import A2APolicyClient
 from backend.agents.baseline import run_baseline
 from backend.agents.context import CheckFlags, MemoryFiles, MemorySink, RunContext
 from backend.agents.coordinator import build_graph, run_invoice
@@ -39,6 +42,7 @@ from backend.rules.config import load_policy
 from evals import metrics
 from evals.datasets import DATASETS, load_split
 from evals.report import write_latest
+from policy_agent.server import build_app as build_policy_app
 
 RESULTS = Path(__file__).resolve().parent / "results"
 REFERENCE = RESULTS / "gate_reference.json"
@@ -65,7 +69,7 @@ def _git_sha() -> str:
 
 
 async def predict_agent(
-    label: dict[str, Any], llm: LLMProvider, erp: ErpReader, flags: CheckFlags, graph: Any
+    label: dict[str, Any], llm: LLMProvider, erp: ErpReader, flags: CheckFlags, graph: Any, policy_client: Any
 ) -> dict[str, Any]:
     data = (DATASETS / label["file"]).read_bytes()
     files = MemoryFiles()
@@ -76,6 +80,7 @@ async def predict_agent(
         files=files,
         sink=MemorySink(),
         checks=flags,
+        policy_client=policy_client,
         meter=UsageMeter(load_policy().runtime.run_token_budget),
         llm_explanations=False,
     )
@@ -135,7 +140,7 @@ async def run_one(
             if pipeline == "baseline":
                 pred = await predict_baseline(label, llm, world_erp)
             else:
-                pred = await predict_agent(label, llm, erp, flags, graph)
+                pred = await predict_agent(label, llm, erp, flags, graph, policy)
             if args.sleep:
                 await asyncio.sleep(args.sleep)
         done += 1
@@ -155,8 +160,16 @@ async def run_one(
 
     started = time.perf_counter()
     runs = []
-    # Agents read the ERP only through the MCP tools, as in the service; one in-process session serves all runs.
-    async with mcp_erp(build_erp_server(fixed_reader(world_erp))) as erp:
+    # As in the service: agents read the ERP only through the MCP tools and reach the policy agent over A2A. Both
+    # servers run in this process (no network), one session each for all runs.
+    policy_app = build_policy_app("eval-token", "http://policy.eval")
+    async with (
+        mcp_erp(build_erp_server(fixed_reader(world_erp))) as erp,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=policy_app), base_url="http://policy.eval"
+        ) as http,
+    ):
+        policy = A2APolicyClient("http://policy.eval", "eval-token", http=http)
         for _ in range(args.runs):
             runs.append(await asyncio.gather(*(one(lab) for lab in labels)))
     predictions = runs[0]
@@ -237,6 +250,7 @@ async def main_async(args: argparse.Namespace) -> int:
 
 
 def main() -> None:
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per in-process A2A call is noise here
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

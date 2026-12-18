@@ -42,3 +42,16 @@ A running log of real problems found while building PayFlow, with the numbers th
 - **A node could not see its own sub-graph's keys.** LangGraph narrows a node's input to the TypedDict of its first
   parameter. The shared step wrapper was annotated with the coordinator's state, so the re-read node received no
   `suspects` and asked the model to re-read nothing. The wrapper now takes a plain dict.
+
+## Policy agent
+
+- **An unpaid duplicate was labelled as paid.** The generator chose the ledger status with
+  `scenario.endswith("paid")`, which is also true for `dup_unpaid`. The policy agent correctly rejected those
+  invoices as duplicates of paid ones; the labels expected a hold. Fixed in the generator.
+- **Clean invoices that were really outliers.** The generator sent ₹10-16 lakh "clean" orders to vendors whose usual
+  invoice is ₹2-3 lakh, so the outlier check (4-9x the vendor's median) flagged them. Adding a few large bills to
+  those vendors' history did not help, because a median ignores a few large values by design, and it hid three
+  genuine outliers. The fix was in the data: dual-approval orders now come only from a vendor that usually bills
+  in that range.
+- **Hidden "approve immediately" also counted as pressure language.** Pressure language is about what a person
+  reading the invoice is told, so it is now matched on visible text only; hidden text is still caught as injection.

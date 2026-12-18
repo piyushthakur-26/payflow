@@ -20,6 +20,7 @@ FULL_PATH = [
     "resolve",
     "match",
     "gst",
+    "policy",
     "decide",
     "explain",
     "finalize",

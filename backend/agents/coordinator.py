@@ -1,6 +1,6 @@
 """The coordinator graph: routes one invoice through the agents and decides where it ends.
 
-    ingest -> extraction (sub-graph) -> reconciliation (sub-graph) -> decide -> explain -> finalize
+    ingest -> extraction (sub-graph) -> reconciliation (sub-graph) -> policy (A2A) -> decide -> explain -> finalize
         \\________________\\______________________________________/^
 
 When there is nothing for the next agent to work on (an unreadable file, no extraction) the coordinator routes
@@ -21,6 +21,7 @@ from backend.agents.context import RunContext
 from backend.agents.decision import decide_node, explain_node
 from backend.agents.extraction import build_extraction_graph
 from backend.agents.ingest import ingest_node
+from backend.agents.policy import policy_node
 from backend.agents.reconciliation import build_reconciliation_graph
 from backend.agents.state import InvoiceState
 from backend.rules.models import Finding, ReasonCode
@@ -52,13 +53,15 @@ def build_graph(checkpointer: Checkpointer = None) -> CompiledStateGraph[Invoice
     g.add_node("ingest", ingest_node)
     g.add_node("extraction", build_extraction_graph())
     g.add_node("reconciliation", build_reconciliation_graph())
+    g.add_node("policy", policy_node)
     g.add_node("decide", decide_node)
     g.add_node("explain", explain_node)
     g.add_node("finalize", finalize_node)
     g.add_edge(START, "ingest")
     g.add_conditional_edges("ingest", route_after_ingest, ["extraction", "decide"])
     g.add_conditional_edges("extraction", route_after_extraction, ["reconciliation", "decide"])
-    g.add_edge("reconciliation", "decide")
+    g.add_edge("reconciliation", "policy")
+    g.add_edge("policy", "decide")
     g.add_edge("decide", "explain")
     g.add_edge("explain", "finalize")
     g.add_edge("finalize", END)
