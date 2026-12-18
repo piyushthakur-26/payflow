@@ -21,6 +21,7 @@ class InvoiceState(TypedDict, total=False):
     extracted: dict[str, Any] | None
     extraction_error: str | None
     reread_fields: list[str]
+    extraction_qa: dict[str, Any]
     vendor: dict[str, Any] | None
     company: dict[str, Any]
     po: dict[str, Any] | None
@@ -37,5 +38,54 @@ class InvoiceState(TypedDict, total=False):
     approvals: Annotated[list[dict[str, Any]], operator.add]
     status: str
     payment: dict[str, Any] | None
+    steps: Annotated[list[dict[str, Any]], operator.add]
+    node_visits: Annotated[list[str], operator.add]
+
+
+# ------------------------------------------------------------------ sub-graph schemas
+# A sub-graph reads only its input keys from the coordinator's state, so its list channels (findings, steps,
+# node_visits) start empty and it hands back only what it added. With the full state as input, the parent's
+# reducers would append the parent's own entries a second time.
+
+
+class ExtractionInput(TypedDict, total=False):
+    run_id: str
+    file_uri: str
+    mime_type: str
+    text_layer: str
+    company: dict[str, Any]
+
+
+class ExtractionState(InvoiceState, total=False):
+    suspects: dict[str, str]
+    rereads: int
+    reread_unchanged: bool
+
+
+class ExtractionOutput(TypedDict, total=False):
+    extracted: dict[str, Any] | None
+    extraction_error: str | None
+    reread_fields: list[str]
+    extraction_qa: dict[str, Any]
+    findings: Annotated[list[dict[str, Any]], operator.add]
+    steps: Annotated[list[dict[str, Any]], operator.add]
+    node_visits: Annotated[list[str], operator.add]
+
+
+class ReconciliationInput(TypedDict, total=False):
+    run_id: str
+    extracted: dict[str, Any] | None
+    company: dict[str, Any]
+    text_layer: str
+
+
+class ReconciliationOutput(TypedDict, total=False):
+    vendor: dict[str, Any] | None
+    po: dict[str, Any] | None
+    grns: list[dict[str, Any]]
+    history: list[dict[str, Any]]
+    match: dict[str, Any]
+    gst: dict[str, Any]
+    findings: Annotated[list[dict[str, Any]], operator.add]
     steps: Annotated[list[dict[str, Any]], operator.add]
     node_visits: Annotated[list[str], operator.add]

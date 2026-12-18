@@ -6,11 +6,23 @@ from __future__ import annotations
 
 from typing import Any
 
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+
 from backend.agents.common import agent_step, findings_json
 from backend.agents.context import RunContext
-from backend.agents.state import InvoiceState
+from backend.agents.state import InvoiceState, ReconciliationInput, ReconciliationOutput
 from backend.rules.gst import gst_checks
-from backend.rules.models import Company, ExtractedInvoice, Finding, PurchaseOrder, ReasonCode, Vendor
+from backend.rules.models import (
+    Company,
+    ExtractedInvoice,
+    Finding,
+    GoodsReceipt,
+    LedgerInvoice,
+    PurchaseOrder,
+    ReasonCode,
+    Vendor,
+)
 from backend.rules.three_way_match import rank_candidate_pos, three_way_match
 
 R = ReasonCode
@@ -60,16 +72,17 @@ async def resolve_po(
     return po, findings, []
 
 
-@agent_step("reconcile", "reconciliation")
-async def reconcile_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
+def _trusted(invoice: ExtractedInvoice, ctx: RunContext) -> bool:
+    """Numbers read from a bad scan would only produce noise; the low-confidence hold already says "re-key it"."""
+    return invoice.min_critical_confidence() >= ctx.policy.approval.min_extraction_confidence
+
+
+@agent_step("resolve", "reconciliation")
+async def resolve_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
+    """Vendor, PO, receipts and billing history, all through the ERP's MCP tools."""
     if not state.get("extracted"):
         return {"_detail": {"skipped": "nothing extracted"}}
     invoice = ExtractedInvoice.model_validate(state["extracted"])
-    company = (
-        Company.model_validate(state["company"])
-        if state.get("company")
-        else await ctx.erp.get_company_profile()
-    )
     findings: list[Finding] = []
     vendor = await resolve_vendor(invoice, ctx)
     if vendor is None:
@@ -87,42 +100,85 @@ async def reconcile_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]
     grns = await ctx.erp.get_grns_for_po(po.po_number) if po else []
     history_vendor = vendor.vendor_id if vendor else po.vendor_id if po else None
     history = await ctx.erp.get_vendor_invoice_history(history_vendor) if history_vendor else []
-
-    # Numbers read from a bad scan would only produce noise; the low-confidence hold already says "re-key it".
-    trusted = invoice.min_critical_confidence() >= ctx.policy.approval.min_extraction_confidence
-    match: dict[str, Any] = {"candidates": candidates} if candidates else {}
-    hsn_hint: dict[int, str] = {}
-    if po is not None and ctx.checks.match and trusted:
-        result = three_way_match(invoice, po, grns, history if ctx.checks.full_match else [], ctx.policy)
-        match_findings = result.findings
-        if not ctx.checks.full_match:
-            match_findings = [f for f in match_findings if f.code in THIN_MATCH_CODES]
-        findings += match_findings
-        match = result.model_dump(mode="json")
-        hsn_hint = {
-            ln.invoice_line: pl.hsn for ln in result.lines for pl in po.lines if ln.po_line_no == pl.line_no
-        }
-    gst: dict[str, Any] = {}
-    if ctx.checks.gst and trusted:
-        gst_result = gst_checks(
-            invoice, vendor, company, ctx.rates, ctx.policy, state.get("text_layer", ""), hsn_hint
-        )
-        findings += gst_result.findings
-        gst = gst_result.model_dump(mode="json")
     return {
         "vendor": vendor.model_dump(mode="json") if vendor else None,
         "po": po.model_dump(mode="json") if po else None,
         "grns": [g.model_dump(mode="json") for g in grns],
         "history": [h.model_dump(mode="json") for h in history],
-        "match": match,
-        "gst": gst,
+        "match": {"candidates": candidates} if candidates else {},
         "findings": findings_json(findings),
         "_detail": {
             "vendor": vendor.vendor_id if vendor else None,
             "po": po.po_number if po else None,
             "grns": len(grns),
             "history": len(history),
-            "checks_skipped": None if trusted else "low extraction confidence",
             "findings": [f.code.value for f in findings],
         },
     }
+
+
+@agent_step("match", "reconciliation")
+async def match_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
+    if not state.get("extracted") or not state.get("po") or not ctx.checks.match:
+        return {"_detail": {"skipped": "no PO" if ctx.checks.match else "match checks off"}}
+    invoice = ExtractedInvoice.model_validate(state["extracted"])
+    if not _trusted(invoice, ctx):
+        return {"_detail": {"skipped": "low extraction confidence"}}
+    po = PurchaseOrder.model_validate(state["po"])
+    grns = [GoodsReceipt.model_validate(g) for g in state.get("grns", [])]
+    history = [LedgerInvoice.model_validate(h) for h in state.get("history", [])]
+    result = three_way_match(invoice, po, grns, history if ctx.checks.full_match else [], ctx.policy)
+    findings = result.findings
+    if not ctx.checks.full_match:
+        findings = [f for f in findings if f.code in THIN_MATCH_CODES]
+    return {
+        "match": result.model_dump(mode="json"),
+        "findings": findings_json(findings),
+        "_detail": {"lines": len(result.lines), "findings": [f.code.value for f in findings]},
+    }
+
+
+@agent_step("gst", "reconciliation")
+async def gst_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
+    if not state.get("extracted") or not ctx.checks.gst:
+        return {"_detail": {"skipped": "GST checks off" if state.get("extracted") else "nothing extracted"}}
+    invoice = ExtractedInvoice.model_validate(state["extracted"])
+    if not _trusted(invoice, ctx):
+        return {"_detail": {"skipped": "low extraction confidence"}}
+    company = (
+        Company.model_validate(state["company"])
+        if state.get("company")
+        else await ctx.erp.get_company_profile()
+    )
+    vendor = Vendor.model_validate(state["vendor"]) if state.get("vendor") else None
+    po = PurchaseOrder.model_validate(state["po"]) if state.get("po") else None
+    hsn_by_po_line = {pl.line_no: pl.hsn for pl in po.lines} if po else {}
+    hsn_hint = {
+        ln["invoice_line"]: hsn_by_po_line[ln["po_line_no"]]
+        for ln in (state.get("match") or {}).get("lines", [])
+        if ln.get("po_line_no") in hsn_by_po_line
+    }
+    result = gst_checks(
+        invoice, vendor, company, ctx.rates, ctx.policy, state.get("text_layer", ""), hsn_hint
+    )
+    return {
+        "gst": result.model_dump(mode="json"),
+        "findings": findings_json(result.findings),
+        "_detail": {"tax_type": result.printed_tax_type, "findings": [f.code.value for f in result.findings]},
+    }
+
+
+def build_reconciliation_graph() -> CompiledStateGraph[InvoiceState, RunContext, Any, Any]:
+    """No model in here. Compiled without a checkpointer so it shares the coordinator's."""
+    g = StateGraph(
+        InvoiceState, context_schema=RunContext, input_schema=ReconciliationInput,
+        output_schema=ReconciliationOutput,
+    )  # fmt: skip
+    g.add_node("resolve", resolve_node)
+    g.add_node("match", match_node)
+    g.add_node("gst", gst_node)
+    g.add_edge(START, "resolve")
+    g.add_edge("resolve", "match")
+    g.add_edge("match", "gst")
+    g.add_edge("gst", END)
+    return g.compile(name="reconciliation")

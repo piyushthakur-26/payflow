@@ -23,6 +23,14 @@ class ApprovalPolicy(BaseModel):
     min_extraction_confidence: float
 
 
+class RuntimeLimits(BaseModel):
+    max_rereads: int
+    max_node_visits: int
+    recursion_limit: int
+    node_timeout_s: float
+    run_token_budget: int
+
+
 class MatchPolicy(BaseModel):
     price_tolerance_pct: Decimal
     price_tolerance_abs_inr: Decimal
@@ -60,6 +68,7 @@ class PaymentPolicy(BaseModel):
 class PolicyConfig(BaseModel):
     version: int
     approval: ApprovalPolicy
+    runtime: RuntimeLimits
     match: MatchPolicy
     duplicates: DuplicatePolicy
     split_invoices: SplitPolicy

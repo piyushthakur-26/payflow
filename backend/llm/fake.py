@@ -5,6 +5,7 @@ It implements each prompt's contract deterministically:
   an *oracle* extractor: offline runs measure the deterministic layers (matching, GST, policy, decision) as if
   extraction were perfect. A heavily degraded scan returns low confidence, and an unknown file returns an empty,
   low-confidence extraction, which the decision engine holds.
+- `reread_fields`: the ground truth of just the requested fields.
 - `explain_decision`: a template built from the reason codes.
 - `baseline_decide`: approves anything without an obvious problem; offline baseline numbers are not meaningful
   and the eval report says so.
@@ -23,6 +24,7 @@ from backend.llm.base import LLMError, LLMResponse, LLMUsage, RenderedPrompt
 LABEL_FILES = ("evals/datasets/labels.jsonl", "evals/datasets/handmade/labels.jsonl")
 ROOT = Path(__file__).resolve().parents[2]
 CRITICAL = ("vendor_gstin", "invoice_number", "invoice_date", "total", "lines")
+TOTALS = ("subtotal", "cgst", "sgst", "igst", "round_off", "total")
 
 
 @lru_cache
@@ -42,11 +44,21 @@ class FakeLLM:
     name = "fake"
 
     def __init__(
-        self, *, fail_prompts: set[str] | None = None, garbage_prompts: set[str] | None = None
+        self,
+        *,
+        fail_prompts: set[str] | None = None,
+        garbage_prompts: set[str] | None = None,
+        misread: dict[str, Any] | None = None,
+        reread_misread: dict[str, Any] | None = None,
     ) -> None:
-        """`fail_prompts` raise, `garbage_prompts` return invalid JSON: used to test fail-closed paths."""
+        """`fail_prompts` raise, `garbage_prompts` return invalid JSON: used to test fail-closed paths.
+        `misread` overrides fields of the first extraction (a model mistake); `reread_misread` does the same for
+        re-reads (a mistake the model repeats).
+        """
         self.fail_prompts = fail_prompts or set()
         self.garbage_prompts = garbage_prompts or set()
+        self.misread = misread or {}
+        self.reread_misread = reread_misread or {}
         self.calls: list[RenderedPrompt] = []
 
     @property
@@ -76,14 +88,31 @@ class FakeLLM:
         return LLMResponse(text=text, usage=usage)
 
     # ------------------------------------------------------------------ prompt contracts
-    def _extract_invoice(self, prompt: RenderedPrompt) -> str:
+    def _truth(self, prompt: RenderedPrompt) -> dict[str, Any] | None:
         label = next((_labels_by_hash().get(a.sha256) for a in prompt.attachments), None)
         if label is None:
-            return json.dumps({"lines": [], "confidence": dict.fromkeys(CRITICAL, 0.2)})
+            return None
         truth = dict(label["truth"])
         unreadable = label.get("scan") == "heavy"
         truth["confidence"] = {k: (0.35 if unreadable else 0.97) for k in CRITICAL}
-        return json.dumps(truth)
+        return truth
+
+    def _extract_invoice(self, prompt: RenderedPrompt) -> str:
+        truth = self._truth(prompt)
+        if truth is None:
+            return json.dumps({"lines": [], "confidence": dict.fromkeys(CRITICAL, 0.2)})
+        return json.dumps({**truth, **self.misread})
+
+    def _reread_fields(self, prompt: RenderedPrompt) -> str:
+        truth = self._truth(prompt)
+        if truth is None:
+            return json.dumps({"confidence": dict.fromkeys(CRITICAL, 0.2)})
+        fields: list[str] = prompt.variables.get("fields", [])
+        keep = {f for name in fields for f in (TOTALS if name == "totals" else (name,))}
+        out = {k: v for k, v in truth.items() if k in keep}
+        out.update({k: v for k, v in self.reread_misread.items() if k in keep})
+        out["confidence"] = truth["confidence"]
+        return json.dumps(out)
 
     def _explain_decision(self, prompt: RenderedPrompt) -> str:
         decision = prompt.variables.get("decision", "HOLD")

@@ -14,13 +14,13 @@ from langgraph.errors import GraphBubbleUp
 from langgraph.runtime import Runtime
 
 from backend.agents.context import RunContext
-from backend.agents.state import InvoiceState
 from backend.llm.chain import estimate_cost_inr
 from backend.rules.models import Finding, ReasonCode
 
 log = logging.getLogger(__name__)
 
-NodeFn = Callable[[InvoiceState, RunContext], Awaitable[dict[str, Any]]]
+# Nodes take the state of whichever graph they belong to (coordinator or a sub-graph).
+NodeFn = Callable[[Any, RunContext], Awaitable[dict[str, Any]]]
 # LangGraph passes the runtime as a keyword-only argument named `runtime`.
 GraphNode = Callable[..., Awaitable[dict[str, Any]]]
 
@@ -36,14 +36,18 @@ def emit(runtime: Runtime[RunContext], event: dict[str, Any]) -> None:
 def agent_step(
     name: str, agent: str, *, on_error: ReasonCode = ReasonCode.INTERNAL_ERROR
 ) -> Callable[[NodeFn], GraphNode]:
-    """Wrap a node: per-node timeout, timeline entry, usage accounting and fail-closed exception handling.
+    """Wrap a node: loop guard, per-node timeout, timeline entry, usage accounting and fail-closed errors.
 
     An unexpected error becomes a hold-severity finding (`on_error`) instead of crashing the run: the invoice ends in
     HOLD with a reason, never in APPROVE. LangGraph's own control-flow exceptions (interrupts) pass through.
+    A node entered more than `max_node_visits` times in one (sub-)graph does not run again: routing bugs and
+    model-driven retry loops end in a hold instead of spending the token budget.
     """
 
     def wrap(fn: NodeFn) -> GraphNode:
-        async def node(state: InvoiceState, *, runtime: Runtime[RunContext]) -> dict[str, Any]:
+        # `state` is typed as a plain dict on purpose: LangGraph filters a node's input to the keys of its first
+        # parameter's TypedDict, which would hide a sub-graph's own keys (e.g. extraction's `suspects`).
+        async def node(state: dict[str, Any], *, runtime: Runtime[RunContext]) -> dict[str, Any]:
             ctx = runtime.context
             run_id = state.get("run_id", "")
             started = dt.datetime.now(dt.UTC)
@@ -51,19 +55,24 @@ def agent_step(
             calls_before = len(ctx.meter.calls)
             emit(runtime, {"type": "step", "node": name, "agent": agent, "status": "running"})
             status, error = "ok", None
+            visits = state.get("node_visits", []).count(name)
             try:
-                update = await asyncio.wait_for(fn(state, ctx), timeout=ctx.node_timeout_s)
+                if visits >= ctx.policy.runtime.max_node_visits:
+                    status, error = "error", f"{name} entered {visits + 1} times: loop stopped"
+                    update = {"findings": [_error_finding(ReasonCode.INTERNAL_ERROR, error, name)]}
+                else:
+                    update = await asyncio.wait_for(fn(state, ctx), timeout=ctx.timeout_s)
             except GraphBubbleUp:
                 raise
             except TimeoutError:
-                status, error = "error", f"{name} timed out after {ctx.node_timeout_s:.0f}s"
+                status, error = "error", f"{name} timed out after {ctx.timeout_s:.0f}s"
                 update = {"findings": [_error_finding(on_error, error, name)]}
             except Exception as err:
                 log.exception("node failed", extra={"node": name, "run_id": run_id})
                 status, error = "error", f"{name} failed: {type(err).__name__}"
                 update = {"findings": [_error_finding(on_error, error, name)]}
             calls = ctx.meter.calls[calls_before:]
-            step = {
+            step: dict[str, Any] = {
                 "node": name,
                 "agent": agent,
                 "status": status,
