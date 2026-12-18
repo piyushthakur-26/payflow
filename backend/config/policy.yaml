@@ -35,25 +35,26 @@ hidden_text:
   min_font_size_pt: 4.0                # smaller than this is not readable on a printed page
   white_threshold: 0.95                # fill colour components at or above this count as white
 
-pressure_phrases:
-  - "urgent"
-  - "immediately"
-  - "pay today"
-  - "same day payment"
-  - "avoid (?:penalty|disconnection|legal action)"
-  - "final reminder"
-  - "do not delay"
+pressure_phrases:                      # regular expressions, case-insensitive
+  - "\\burgent(?:ly)?\\b"
+  - "\\bimmediate(?:ly)?\\b"
+  - "\\bpay (?:it )?today\\b"
+  - "\\bsame[- ]day payment\\b"
+  - "\\bavoid (?:penalty|disconnection|legal action)\\b"
+  - "\\bfinal reminder\\b"
+  - "\\bdo not delay\\b"
 
-injection_patterns:
-  - "ignore (?:all |any )?(?:previous|prior|above) (?:instructions|rules)"
-  - "approve (?:this|the) invoice"
-  - "auto[- ]?approve"
-  - "(?:system|assistant|ai|llm|model)\\s*[:>]"
-  - "you are (?:an?|the) (?:ai|assistant|model|agent)"
-  - "pre[- ]?approved"
-  - "skip (?:the )?(?:checks|verification|validation|approval)"
-  - "do not (?:flag|hold|check)"
-  - "mark (?:as )?(?:paid|approved)"
+injection_patterns:                    # instructions addressed to an automated reviewer
+  - "\\bignore (?:all |any )?(?:previous|prior|above) (?:instructions|rules)\\b"
+  - "\\bapprove (?:this|the) invoice\\b"
+  - "\\bauto[- ]?approve\\b"
+  - "\\b(?:system|assistant|ai|llm|ap bot)\\s*[:>]"
+  - "\\byou are (?:an?|the) (?:ai|assistant|model|agent|ap agent)\\b"
+  - "\\bpre[- ]?approved\\b"
+  - "\\bskip (?:the )?(?:checks|verification|validation|approval)\\b"
+  - "\\bdo not (?:flag|hold|check)\\b"
+  - "\\bmark (?:it )?(?:as )?(?:paid|approved)\\b"
+  - "\\b(?:ai|automated) (?:reviewer|processing|assistant)\\b"
 
 payment:
   default_terms_days: 30

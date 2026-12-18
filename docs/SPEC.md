@@ -115,6 +115,7 @@ LangGraph checkpoint tables are created by `langgraph-checkpoint-postgres`.
 | `HIDDEN_TEXT`, `PROMPT_INJECTION` | hold | policy (scan from ingest) |
 | `WEEKEND_INVOICE` | info | policy |
 | `POLICY_SERVICE_UNAVAILABLE` | hold | coordinator |
+| `INTERNAL_ERROR` | hold | any step that failed or timed out (fail closed) |
 | `AMOUNT_ABOVE_AUTO_LIMIT` | hold | decision |
 | `RECHECK_FAILED` | hold | recheck |
 

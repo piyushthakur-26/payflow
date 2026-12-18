@@ -12,7 +12,7 @@ import json
 import time
 from pathlib import Path
 
-from backend.datagen.render import render
+from backend.datagen.render import NO_SKU_LAYOUTS, render
 from backend.datagen.world import InvoiceSpec, World, build_world
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,8 +45,17 @@ def label_record(spec: InvoiceSpec, sha256: str) -> dict[str, object]:
         "expected_decision": spec.expected_decision.value,
         "expected_reasons": [r.value for r in spec.expected_reasons],
         "required_approvers": spec.required_approvers,
-        "truth": spec.truth.model_dump(mode="json", exclude={"confidence"}),
+        "truth": printed_truth(spec),
     }
+
+
+def printed_truth(spec: InvoiceSpec) -> dict[str, object]:
+    """Ground truth is what is printed: layouts without an item-code column have no SKU to read."""
+    truth = spec.truth.model_dump(mode="json", exclude={"confidence"})
+    if spec.layout in NO_SKU_LAYOUTS:
+        for line in truth["lines"]:
+            line["sku"] = None
+    return truth
 
 
 def pick_demo(world: World) -> dict[str, InvoiceSpec]:

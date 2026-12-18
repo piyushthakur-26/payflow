@@ -436,6 +436,8 @@ def _ledger(c: Canvas, spec: InvoiceSpec) -> None:
     _hidden(c, spec.hidden, w, h)
 
 
+NO_SKU_LAYOUTS = frozenset({"minimal"})
+
 LAYOUTS: dict[str, tuple[Callable[[Canvas, InvoiceSpec], None], tuple[float, float]]] = {
     "classic": (_classic, A4),
     "banded": (_banded, A4),
