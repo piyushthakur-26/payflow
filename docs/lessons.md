@@ -32,3 +32,13 @@ A running log of real problems found while building PayFlow, with the numbers th
   "not ordered". Fixed in the full match by aligning lines on description and HSN when there is no code.
 - **Cached eval runs reported 70 ms latency** because cache hits zeroed the recorded latency. Cached responses now
   keep the original call latency so reruns report what the live run took.
+
+## Multi-agent split
+
+- **Sub-graphs doubled every finding.** A sub-graph that takes the coordinator's whole state starts with the
+  parent's `findings` and `steps` lists and returns them with its own appended; the parent's `operator.add` reducer
+  then appends the parent's entries again. Each sub-graph now declares an input schema without the list channels,
+  so it hands back only what it added. A test counts findings per code.
+- **A node could not see its own sub-graph's keys.** LangGraph narrows a node's input to the TypedDict of its first
+  parameter. The shared step wrapper was annotated with the coordinator's state, so the re-read node received no
+  `suspects` and asked the model to re-read nothing. The wrapper now takes a plain dict.

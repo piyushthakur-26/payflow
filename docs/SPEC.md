@@ -131,7 +131,8 @@ LangGraph checkpoint tables are created by `langgraph-checkpoint-postgres`.
 Uploads: PDF/PNG/JPG, ≤ 5 MB, ≤ 5 pages (magic-byte check, not the extension). Rate limits per IP (slowapi). Daily LLM
 budget in INR; once reached the API answers with a clear message and stops calling models. Logs carry run and request
 IDs but not invoice contents or bank numbers (bank accounts are masked to the last 4 digits). Per run: recursion limit,
-per-node timeouts, token budget, at most two targeted re-reads.
+per-node timeouts, token budget, at most two targeted re-reads, and a loop guard (a node entered more than four
+times in one graph does not run again and the invoice holds). All of these live in `policy.yaml` under `runtime`.
 
 ## 9. Evaluation
 
