@@ -87,7 +87,7 @@ ITEMS: tuple[ItemTemplate, ...] = (
 )
 
 VENDORS: tuple[VendorTemplate, ...] = (
-    VendorTemplate("Sahyadri Steel Traders", "Pune", "27", "F", ("STL-SHT-2MM", "STL-SHT-4MM", "STL-PIPE-50", "STL-PIPE-25"), 260000, False, 30, "SAHY"),
+    VendorTemplate("Sahyadri Steel Traders", "Pune", "27", "F", ("STL-SHT-2MM", "STL-SHT-4MM", "STL-PIPE-50", "STL-PIPE-25"), 900000, False, 30, "SAHY"),
     VendorTemplate("Kaveri Bearings Pvt Ltd", "Bengaluru", "29", "C", ("BRG-6205", "BRG-6308", "BRG-TPR-30206"), 42000, True, 45, "DKNB"),
     VendorTemplate("Narmada Fasteners", "Rajkot", "24", "F", ("FST-HB-M12", "FST-NUT-M12", "FST-WSH-M12"), 28000, True, 30, "UTKB"),
     VendorTemplate("Pune Precision Tools LLP", "Pune", "27", "F", ("TL-DRL-13", "TL-AGR-100"), 36000, True, 30, "SAHY"),
