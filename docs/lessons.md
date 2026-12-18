@@ -65,3 +65,12 @@ A running log of real problems found while building PayFlow, with the numbers th
 - **The loop guard would have capped conversations.** The guard stops a node entered more than four times; a
   reviewer asking the vendor for information five times would have tripped it. Human steps opt out of the guard,
   model-driven loops keep it.
+
+## Guardrails
+
+- **The page limit message was swallowed.** `UploadRejected` subclasses `ValueError`, and the PDF reader's error
+  handling caught `ValueError` to turn parser crashes into "could not be read". A 9-page PDF was therefore reported
+  as unreadable instead of too long. The handler now re-raises `UploadRejected` first.
+- **In-flight duplicates were only checked in evals.** The policy agent compared against runs still waiting for
+  approval, but nothing in the service supplied them, so the same file uploaded twice could be approved twice
+  while both waited. The coordinator now reads active runs from Postgres for every policy check and re-check.

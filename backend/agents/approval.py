@@ -22,8 +22,9 @@ from pydantic import BaseModel, Field, ValidationError
 from backend.agents.common import agent_step, findings_json
 from backend.agents.context import RunContext
 from backend.agents.decision import current_findings, decision_json
-from backend.agents.policy import InProcessPolicy, build_request, unavailable
+from backend.agents.policy import InProcessPolicy, build_request, in_flight_for, unavailable
 from backend.agents.state import InvoiceState
+from backend.guardrails.safety import assert_payable, distinct_approvers, merge_decisions
 from backend.rules.decision import decide
 from backend.rules.models import (
     Decision,
@@ -54,7 +55,7 @@ def current_round(state: InvoiceState) -> list[dict[str, Any]]:
 
 
 def approvers_so_far(state: InvoiceState) -> set[str]:
-    return {a["approver"].strip().lower() for a in current_round(state) if a["action"] == "approve"}
+    return distinct_approvers(state.get("approvals", []), state.get("approval_round", 0))
 
 
 def required_approvers(state: InvoiceState) -> int:
@@ -108,6 +109,11 @@ async def approval_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
     return update
 
 
+def route_after_schedule(state: InvoiceState) -> str:
+    """A schedule step that did not post (it failed, or the guard refused) reopens the invoice instead of ending."""
+    return "end" if state.get("status") in ("scheduled", "approved") and state.get("posting") else "reopen"
+
+
 def route_after_approval(state: InvoiceState) -> str:
     action = state.get("last_action")
     if action == "reject":
@@ -142,6 +148,7 @@ async def recheck_findings(state: InvoiceState, ctx: RunContext) -> list[Finding
     if state.get("extracted") and (ctx.checks.policy or ctx.checks.injection):
         fresh: dict[str, Any] = {**state, "vendor": vendor.model_dump(mode="json") if vendor else None,
                                  "history": [h.model_dump(mode="json") for h in history]}  # fmt: skip
+        fresh["in_flight"] = await in_flight_for(fresh, ctx)  # type: ignore[arg-type]
         client = ctx.policy_client or InProcessPolicy(ctx.policy)
         try:
             response = await client.check(build_request(fresh, ctx))  # type: ignore[arg-type]
@@ -194,8 +201,9 @@ async def reopen_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
         findings.append(
             Finding.of(R.RECHECK_FAILED, "The re-check before payment did not complete.", "recheck")
         )
-    result = decide(invoice, findings, ctx.policy)
-    decision = decision_json(result)
+    decision = merge_decisions(state["decision"], decision_json(decide(invoice, findings, ctx.policy)))
+    if decision["decision"] == Decision.APPROVE.value:
+        decision["decision"] = Decision.HOLD.value  # a reopened invoice always goes to a person
     round_ = state.get("approval_round", 0) + 1
     await ctx.sink.audit(state["run_id"], ctx.actor, "decision",
                          {"decision": decision["decision"], "reasons": decision["reason_codes"], "round": round_})  # fmt: skip
@@ -210,6 +218,9 @@ def route_after_reopen(state: InvoiceState) -> str:
 @agent_step("schedule", "coordinator")
 async def schedule_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
     """Post the invoice to the AP ledger and schedule the (simulated) payment by its due date."""
+    assert_payable(
+        dict(state)
+    )  # the route checked this already; a routing bug must still not reach the ledger
     run_id = state["run_id"]
     approvers = sorted(a["approver"] for a in current_round(state) if a["action"] == "approve")
     by = ", ".join(approvers) or "auto"

@@ -20,7 +20,7 @@ from backend.agents.coordinator import build_graph
 from backend.app.settings import Settings, get_settings
 from backend.app.storage import FileStorage, LocalFiles
 from backend.db.ledger import SqlLedger
-from backend.db.runs import SqlSink
+from backend.db.runs import SqlInFlight, SqlSink
 from backend.llm.base import LLMProvider
 from backend.llm.chain import UsageMeter
 from backend.llm.factory import build_llm
@@ -42,11 +42,12 @@ class Services:
     rates: GstRateTable = field(default_factory=load_gst_rates)
     sink: SqlSink = field(default_factory=SqlSink)
     ledger: SqlLedger = field(default_factory=SqlLedger)
+    in_flight: SqlInFlight = field(default_factory=SqlInFlight)
 
     def context(self, actor: str = "payflow") -> RunContext:
         return RunContext(
             llm=self.llm, erp=self.erp, files=self.files, sink=self.sink, ledger=self.ledger,
-            policy_client=self.policy_client, policy=self.policy, rates=self.rates,
+            policy_client=self.policy_client, policy=self.policy, rates=self.rates, in_flight=self.in_flight,
             meter=UsageMeter(self.policy.runtime.run_token_budget), actor=actor,
         )  # fmt: skip
 

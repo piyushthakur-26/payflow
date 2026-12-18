@@ -44,6 +44,13 @@ class InProcessPolicy:
         return PolicyResponse.model_validate_json(run_checks(wire, self.policy).model_dump_json())
 
 
+async def in_flight_for(state: InvoiceState, ctx: RunContext) -> list[dict[str, Any]]:
+    if ctx.in_flight is None:
+        return list(state.get("in_flight", []))
+    vendor = state.get("vendor") or {}
+    return await ctx.in_flight.find(state["run_id"], vendor.get("vendor_id"), state.get("sha256"))
+
+
 def build_request(state: InvoiceState, ctx: RunContext) -> PolicyRequest:
     vendor = Vendor.model_validate(state["vendor"]) if state.get("vendor") else None
     return PolicyRequest(
@@ -85,7 +92,7 @@ async def policy_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
         return {"_detail": {"skipped": "nothing extracted"}}
     if not (ctx.checks.policy or ctx.checks.injection):
         return {"_detail": {"skipped": "policy checks off"}}
-    request = build_request(state, ctx)
+    request = build_request({**state, "in_flight": await in_flight_for(state, ctx)}, ctx)
     client: PolicyClient = ctx.policy_client or InProcessPolicy(ctx.policy)
     transport = "a2a" if ctx.policy_client is not None else "in-process"
     try:

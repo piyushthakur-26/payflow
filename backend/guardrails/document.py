@@ -1,7 +1,8 @@
 """Upload validation and the deterministic document scan.
 
 Runs before any model sees the file:
-- the type is sniffed from magic bytes (not the extension), size and page count are capped;
+- the type is sniffed from magic bytes (not the extension), and must agree with the extension when there is one;
+- size, page count and image dimensions are capped; images are decoded fully and encrypted PDFs refused;
 - the PDF text layer is read, and text a human cannot see is found: white text not on a dark fill, text below the
   readable size, text outside the page;
 - injection-style and pressure phrases are matched in the whole text layer, hidden or not.
@@ -62,6 +63,45 @@ def sniff_mime(data: bytes) -> str | None:
     return next((mime for magic, mime in MAGIC.items() if data.startswith(magic)), None)
 
 
+EXTENSIONS = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+MAX_IMAGE_PIXELS = 40_000_000  # about an A4 page at 600 dpi; larger is a decompression bomb, not a scan
+_UNSAFE_NAME = re.compile(r"[^\w .()+,-]")
+
+
+def safe_file_name(name: str | None) -> str:
+    """A display name for an upload: no path, no control or odd characters, at most 120 characters. The stored
+    object is named by its hash, so this is only ever shown, never used as a path.
+    """
+    base = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
+    cleaned = _UNSAFE_NAME.sub("_", base).strip(" .")
+    return cleaned[-120:] or "invoice"
+
+
+def check_declared_type(file_name: str, mime: str) -> None:
+    """Refuse a file whose name says one type and whose content is another (a renamed file is often not benign)."""
+    ext = "." + file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
+    declared = EXTENSIONS.get(ext)
+    if ext and declared is None:
+        raise UploadRejected("Only .pdf, .png and .jpg files are accepted.")
+    if declared is not None and declared != mime:
+        raise UploadRejected(f"The file is named {ext} but its content is not; upload the original file.")
+
+
+def _check_image(data: bytes) -> None:
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            width, height = img.size
+            if width * height > MAX_IMAGE_PIXELS:
+                raise UploadRejected("The image is too large; scan the invoice at 300 dpi or less.")
+            img.verify()  # reads the whole file: truncated or corrupt images fail here, before any model sees them
+    except UploadRejected:
+        raise
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as err:
+        raise UploadRejected("The image could not be read.") from err
+
+
 def load_document(data: bytes, *, max_bytes: int, max_pages: int) -> Document:
     """Validate an upload and read its text layer. Raises `UploadRejected` with a user-facing message."""
     if not data:
@@ -72,6 +112,11 @@ def load_document(data: bytes, *, max_bytes: int, max_pages: int) -> Document:
     if mime is None:
         raise UploadRejected("Only PDF, PNG and JPG invoices are accepted.")
     text, pages = "", 1
+    if mime != "application/pdf":
+        _check_image(data)
+    elif b"/Encrypt" in data:
+        # Encrypted PDFs cannot be scanned for hidden text, so they are refused rather than read half-blind.
+        raise UploadRejected("Password-protected PDFs are not accepted.")
     if mime == "application/pdf":
         import pdfplumber
         from pdfminer.pdfparser import PDFSyntaxError
@@ -83,6 +128,8 @@ def load_document(data: bytes, *, max_bytes: int, max_pages: int) -> Document:
                 if pages > max_pages:
                     raise UploadRejected(f"The PDF has {pages} pages; at most {max_pages} are accepted.")
                 text = "\n".join((p.extract_text() or "") for p in pdf.pages)
+        except UploadRejected:
+            raise  # a ValueError too: must not be swallowed by the parser's error handling below
         except (PdfminerException, PDFSyntaxError, ValueError, KeyError) as err:
             raise UploadRejected("The PDF could not be read.") from err
     return Document(
@@ -162,3 +209,13 @@ def scan_document(doc: Document, policy: PolicyConfig) -> DocumentScan:
         visible = visible.replace(h.text, " ")
     _, pressure = match_phrases(visible, policy)
     return DocumentScan(hidden=hidden, injection_hits=injection, pressure_hits=pressure)
+
+
+def validate_upload(
+    data: bytes, file_name: str | None, *, max_bytes: int, max_pages: int
+) -> tuple[Document, str]:
+    """All upload checks for a file from outside: the document and a safe display name."""
+    name = safe_file_name(file_name)
+    doc = load_document(data, max_bytes=max_bytes, max_pages=max_pages)
+    check_declared_type(name, doc.mime_type)
+    return doc, name

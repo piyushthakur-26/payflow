@@ -47,7 +47,11 @@ class Settings(BaseSettings):
     a2a_shared_token: str = "dev-a2a-token"  # noqa: S105 - local default, overridden in every deployment
     mcp_auth_token: str = "dev-mcp-token"  # noqa: S105
     app_secret_key: str = "dev-secret-key-change-me"  # noqa: S105
+    # The demo approvers' shared password is shown on the login page: it is a demo switch, not a secret.
     demo_approver_password: str = "demo"  # noqa: S105
+    # username:Display name:role, separated by semicolons. Two people, so the two-approver rule can be tried.
+    demo_approvers: str = "asha:Asha Rao:AP Manager;ravi:Ravi Menon:Finance Head"
+    session_ttl_hours: float = 8.0
 
     # Tracing (optional)
     langfuse_public_key: str | None = None
@@ -58,6 +62,12 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:3000"
     rate_limit_process: str = "20/hour"
     rate_limit_default: str = "120/minute"
+    rate_limit_ask: str = "30/hour"
+    rate_limit_login: str = "10/minute"
+    # Proxies in front of the API that append to X-Forwarded-For. 0: use the socket peer (local, tests).
+    trusted_proxy_hops: int = 0
+    log_json: bool = True
+    log_level: str = "INFO"
 
     # Storage: local directory unless a GCS bucket is configured
     gcs_bucket_name: str | None = None
@@ -84,6 +94,38 @@ class Settings(BaseSettings):
         return bool(self.langfuse_public_key and self.langfuse_secret_key)
 
 
+DEV_SECRETS = {"dev-a2a-token", "dev-mcp-token", "dev-secret-key-change-me", "change-me", ""}
+
+
+def production_problems(settings: Settings, service: Literal["api", "policy"] = "api") -> list[str]:
+    """Settings that must not reach a public deployment. The API and the policy service refuse to start in prod
+    while any of these hold.
+    """
+    problems = []
+    if service == "policy":
+        if settings.a2a_shared_token in DEV_SECRETS or len(settings.a2a_shared_token) < 24:
+            problems.append("A2A_SHARED_TOKEN is a development value or shorter than 24 characters")
+        if not settings.policy_agent_url.startswith("https://"):
+            problems.append("POLICY_AGENT_URL (the agent card's public URL) is not https")
+        return problems
+    for name in ("app_secret_key", "a2a_shared_token", "mcp_auth_token"):
+        value = getattr(settings, name)
+        if value in DEV_SECRETS or len(value) < 24:
+            problems.append(f"{name.upper()} is a development value or shorter than 24 characters")
+    if settings.llm_provider == "fake":
+        problems.append("LLM_PROVIDER is fake")
+    if any(o.startswith("http://") and "localhost" not in o for o in settings.cors_origins):
+        problems.append("ALLOWED_ORIGINS has a non-local http:// origin")
+    return problems
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def require_production_ready(settings: Settings, service: Literal["api", "policy"]) -> None:
+    if settings.env == "prod":
+        problems = production_problems(settings, service)
+        if problems:
+            raise RuntimeError("refusing to start in prod: " + "; ".join(problems))
