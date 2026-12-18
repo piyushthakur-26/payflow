@@ -7,6 +7,13 @@ approval:
   dual_approval_limit_inr: 1000000     # ₹10,00,000: above this two different approvers are required
   min_extraction_confidence: 0.85      # below this (any critical field) the invoice is held
 
+runtime:                               # per-run limits on the agents: cost and loop control
+  max_rereads: 2                       # targeted re-reads of suspect fields after the first extraction
+  max_node_visits: 4                   # a node entered more often than this in one (sub-)graph is a loop: HOLD
+  recursion_limit: 40                  # LangGraph super-steps per run
+  node_timeout_s: 90                   # per node, including model retries and provider fallback
+  run_token_budget: 60000              # model tokens per invoice
+
 match:
   price_tolerance_pct: 2.0             # unit price may exceed the PO price by 2% ...
   price_tolerance_abs_inr: 1.0         # ... or by ₹1 per unit, whichever is larger

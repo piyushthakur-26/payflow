@@ -11,7 +11,7 @@ from typing import Any
 from langgraph.checkpoint.memory import InMemorySaver
 
 from backend.agents.context import CheckFlags, MemoryFiles, MemorySink, RunContext
-from backend.agents.coordinator import build_graph
+from backend.agents.coordinator import build_graph, run_invoice
 from backend.datagen.render import render
 from backend.datagen.world import InvoiceSpec, World, build_world
 from backend.llm.base import LLMProvider
@@ -62,9 +62,8 @@ async def run_spec(
     run_id = str(uuid.uuid4())
     graph = graph or build_graph(InMemorySaver())
     state = {"run_id": run_id, "file_uri": uri, "file_name": s.file_name, "source": "eval", "mime_type": ""}
-    config = {"configurable": {"thread_id": run_id}}
     if not via_mcp:
-        return await graph.ainvoke(state, config, context=ctx)
+        return await run_invoice(graph, state, ctx)
     async with mcp_erp(build_erp_server(fixed_reader(ctx.erp))) as erp:
         ctx.erp = erp
-        return await graph.ainvoke(state, config, context=ctx)
+        return await run_invoice(graph, state, ctx)

@@ -7,7 +7,7 @@ from sqlalchemy.exc import DBAPIError
 from backend.app.settings import get_settings
 from backend.datagen.world import build_world
 from backend.db.engine import sqlalchemy_url
-from backend.db.models import Base
+from backend.db.models import Base, is_ours
 
 pytestmark = pytest.mark.integration
 
@@ -24,7 +24,9 @@ def test_seed_matches_the_generated_world(db_engine) -> None:
 
 def test_models_match_the_migrations(db_engine) -> None:
     with db_engine.connect() as conn:
-        diffs = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+        diffs = compare_metadata(
+            MigrationContext.configure(conn, opts={"include_name": is_ours}), Base.metadata
+        )
     assert diffs == []
 
 

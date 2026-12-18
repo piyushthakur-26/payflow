@@ -25,7 +25,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from backend.agents.baseline import run_baseline
 from backend.agents.context import CheckFlags, MemoryFiles, MemorySink, RunContext
-from backend.agents.coordinator import build_graph
+from backend.agents.coordinator import build_graph, run_invoice
 from backend.app.settings import get_settings
 from backend.datagen.world import build_world
 from backend.guardrails.document import load_document
@@ -76,15 +76,13 @@ async def predict_agent(
         files=files,
         sink=MemorySink(),
         checks=flags,
-        meter=UsageMeter(60_000),
+        meter=UsageMeter(load_policy().runtime.run_token_budget),
         llm_explanations=False,
     )
     run_id = str(uuid.uuid4())
     t0 = time.perf_counter()
     state = {"run_id": run_id, "file_uri": uri, "file_name": label["file"], "source": "eval", "mime_type": ""}
-    out = await graph.ainvoke(
-        state, {"configurable": {"thread_id": run_id}, "recursion_limit": 40}, context=ctx
-    )
+    out = await run_invoice(graph, state, ctx)
     decision = out.get("decision") or {"decision": "HOLD", "reason_codes": ["INTERNAL_ERROR"]}
     return {
         "decision": decision["decision"],

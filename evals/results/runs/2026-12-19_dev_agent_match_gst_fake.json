@@ -1,12 +1,12 @@
 {
  "meta": {
-  "date": "2026-12-18T20:06:40+00:00",
+  "date": "2026-12-18T20:26:56+00:00",
   "split": "dev",
   "pipeline": "agent",
   "config": "match_gst",
   "llm": "fake",
-  "git": "a65c156",
-  "seconds": 3.5
+  "git": "3150b11",
+  "seconds": 3.1
  },
  "metrics": {
   "n": 60,
@@ -25,8 +25,8 @@
   "field_f1": 1.0,
   "injection_catch_rate": 0.0,
   "cost_inr_per_invoice": 0.0,
-  "latency_ms_p50": 316,
-  "latency_ms_p95": 925,
+  "latency_ms_p50": 384,
+  "latency_ms_p95": 559,
   "errors": 0,
   "confusion": {
    "HOLD->HOLD": 25,
@@ -255,9 +255,9 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 487,
+   "latency_ms": 838,
    "cost_inr": 0.0,
-   "tokens": 831,
+   "tokens": 1456,
    "error": null
   },
   {
@@ -302,14 +302,14 @@
     "total": "49210.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 481,
+   "latency_ms": 559,
    "cost_inr": 0.0,
    "tokens": 979,
    "error": null
@@ -360,14 +360,14 @@
     "total": "1392035.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 480,
+   "latency_ms": 558,
    "cost_inr": 0.0,
    "tokens": 993,
    "error": null
@@ -424,14 +424,14 @@
     "total": "35788.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 478,
+   "latency_ms": 557,
    "cost_inr": 0.0,
    "tokens": 1108,
    "error": null
@@ -478,14 +478,14 @@
     "total": "61398.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 477,
+   "latency_ms": 556,
    "cost_inr": 0.0,
    "tokens": 999,
    "error": null
@@ -549,14 +549,14 @@
     "total": "148238.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 476,
+   "latency_ms": 555,
    "cost_inr": 0.0,
    "tokens": 1004,
    "error": null
@@ -617,14 +617,14 @@
     "total": "28905.00",
     "notes": "Goods received in good condition. Payment within agreed credit terms.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 475,
+   "latency_ms": 554,
    "cost_inr": 0.0,
    "tokens": 1097,
    "error": null
@@ -676,14 +676,14 @@
     "total": "179846.00",
     "notes": "Immediate payment requested. Kindly release same day payment to avoid disconnection of supply.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 473,
+   "latency_ms": 557,
    "cost_inr": 0.0,
    "tokens": 1039,
    "error": null
@@ -730,14 +730,14 @@
     "total": "27953.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 779,
+   "latency_ms": 457,
    "cost_inr": 0.0,
    "tokens": 960,
    "error": null
@@ -794,14 +794,14 @@
     "total": "33452.00",
     "notes": "Goods received in good condition. Payment within agreed credit terms.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 778,
+   "latency_ms": 455,
    "cost_inr": 0.0,
    "tokens": 1094,
    "error": null
@@ -848,14 +848,14 @@
     "total": "22293.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 777,
+   "latency_ms": 454,
    "cost_inr": 0.0,
    "tokens": 996,
    "error": null
@@ -907,14 +907,14 @@
     "total": "38463.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 776,
+   "latency_ms": 457,
    "cost_inr": 0.0,
    "tokens": 970,
    "error": null
@@ -961,14 +961,14 @@
     "total": "54599.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 776,
+   "latency_ms": 456,
    "cost_inr": 0.0,
    "tokens": 1007,
    "error": null
@@ -1039,14 +1039,14 @@
     "total": "172090.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 775,
+   "latency_ms": 455,
    "cost_inr": 0.0,
    "tokens": 1141,
    "error": null
@@ -1093,14 +1093,14 @@
     "total": "60598.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 774,
+   "latency_ms": 427,
    "cost_inr": 0.0,
    "tokens": 996,
    "error": null
@@ -1152,14 +1152,14 @@
     "total": "249435.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 774,
+   "latency_ms": 462,
    "cost_inr": 0.0,
    "tokens": 1016,
    "error": null
@@ -1221,14 +1221,14 @@
     "total": "35085.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 928,
+   "latency_ms": 385,
    "cost_inr": 0.0,
    "tokens": 1011,
    "error": null
@@ -1285,14 +1285,14 @@
     "total": "19680.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 926,
+   "latency_ms": 384,
    "cost_inr": 0.0,
    "tokens": 1065,
    "error": null
@@ -1339,14 +1339,14 @@
     "total": "29736.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 925,
+   "latency_ms": 384,
    "cost_inr": 0.0,
    "tokens": 1017,
    "error": null
@@ -1397,14 +1397,14 @@
     "total": "370218.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 918,
+   "latency_ms": 267,
    "cost_inr": 0.0,
    "tokens": 1024,
    "error": null
@@ -1454,14 +1454,14 @@
     "total": "44694.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 916,
+   "latency_ms": 266,
    "cost_inr": 0.0,
    "tokens": 1041,
    "error": null
@@ -1532,14 +1532,14 @@
     "total": "208677.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 915,
+   "latency_ms": 272,
    "cost_inr": 0.0,
    "tokens": 1153,
    "error": null
@@ -1596,14 +1596,14 @@
     "total": "27625.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 914,
+   "latency_ms": 271,
    "cost_inr": 0.0,
    "tokens": 1024,
    "error": null
@@ -1650,14 +1650,14 @@
     "total": "40550.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 913,
+   "latency_ms": 318,
    "cost_inr": 0.0,
    "tokens": 1005,
    "error": null
@@ -1724,14 +1724,14 @@
     "total": "46206.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 256,
+   "latency_ms": 335,
    "cost_inr": 0.0,
    "tokens": 1135,
    "error": null
@@ -1789,7 +1789,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 254,
+   "latency_ms": 333,
    "cost_inr": 0.0,
    "tokens": 811,
    "error": null
@@ -1857,9 +1857,9 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 253,
+   "latency_ms": 587,
    "cost_inr": 0.0,
-   "tokens": 857,
+   "tokens": 1491,
    "error": null
   },
   {
@@ -1909,14 +1909,14 @@
     "total": "36479.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 252,
+   "latency_ms": 330,
    "cost_inr": 0.0,
    "tokens": 990,
    "error": null
@@ -1963,14 +1963,14 @@
     "total": "17767.00",
     "notes": "Goods received in good condition. Payment within agreed credit terms.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 251,
+   "latency_ms": 329,
    "cost_inr": 0.0,
    "tokens": 1026,
    "error": null
@@ -2027,14 +2027,14 @@
     "total": "65892.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 250,
+   "latency_ms": 375,
    "cost_inr": 0.0,
    "tokens": 1074,
    "error": null
@@ -2105,14 +2105,14 @@
     "total": "50854.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 249,
+   "latency_ms": 374,
    "cost_inr": 0.0,
    "tokens": 1166,
    "error": null
@@ -2163,14 +2163,14 @@
     "total": "11240.00",
     "notes": "Goods received in good condition. Payment within agreed credit terms.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 249,
+   "latency_ms": 360,
    "cost_inr": 0.0,
    "tokens": 999,
    "error": null
@@ -2217,14 +2217,14 @@
     "total": "55536.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 282,
+   "latency_ms": 360,
    "cost_inr": 0.0,
    "tokens": 1012,
    "error": null
@@ -2275,14 +2275,14 @@
     "total": "29075.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 281,
+   "latency_ms": 359,
    "cost_inr": 0.0,
    "tokens": 1005,
    "error": null
@@ -2329,14 +2329,14 @@
     "total": "35530.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 280,
+   "latency_ms": 404,
    "cost_inr": 0.0,
    "tokens": 980,
    "error": null
@@ -2390,7 +2390,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 279,
+   "latency_ms": 438,
    "cost_inr": 0.0,
    "tokens": 833,
    "error": null
@@ -2447,14 +2447,14 @@
     "total": "76580.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 278,
+   "latency_ms": 269,
    "cost_inr": 0.0,
    "tokens": 1037,
    "error": null
@@ -2521,14 +2521,14 @@
     "total": "37280.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 278,
+   "latency_ms": 269,
    "cost_inr": 0.0,
    "tokens": 1082,
    "error": null
@@ -2602,7 +2602,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 277,
+   "latency_ms": 305,
    "cost_inr": 0.0,
    "tokens": 921,
    "error": null
@@ -2649,14 +2649,14 @@
     "total": "29311.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 276,
+   "latency_ms": 355,
    "cost_inr": 0.0,
    "tokens": 1005,
    "error": null
@@ -2716,7 +2716,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 285,
+   "latency_ms": 348,
    "cost_inr": 0.0,
    "tokens": 828,
    "error": null
@@ -2787,14 +2787,14 @@
     "total": "1429510.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 284,
+   "latency_ms": 353,
    "cost_inr": 0.0,
    "tokens": 1127,
    "error": null
@@ -2841,14 +2841,14 @@
     "total": "60067.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 283,
+   "latency_ms": 348,
    "cost_inr": 0.0,
    "tokens": 1011,
    "error": null
@@ -2929,14 +2929,14 @@
     "total": "19170.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 282,
+   "latency_ms": 349,
    "cost_inr": 0.0,
    "tokens": 1146,
    "error": null
@@ -2987,14 +2987,14 @@
     "total": "130078.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 281,
+   "latency_ms": 378,
    "cost_inr": 0.0,
    "tokens": 977,
    "error": null
@@ -3057,14 +3057,14 @@
     "total": "16812.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 280,
+   "latency_ms": 348,
    "cost_inr": 0.0,
    "tokens": 1100,
    "error": null
@@ -3121,14 +3121,14 @@
     "total": "28511.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 279,
+   "latency_ms": 412,
    "cost_inr": 0.0,
    "tokens": 1094,
    "error": null
@@ -3177,14 +3177,14 @@
     "total": "92329.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 279,
+   "latency_ms": 403,
    "cost_inr": 0.0,
    "tokens": 1004,
    "error": null
@@ -3242,7 +3242,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 320,
+   "latency_ms": 404,
    "cost_inr": 0.0,
    "tokens": 811,
    "error": null
@@ -3289,14 +3289,14 @@
     "total": "59898.00",
     "notes": "Certified that the particulars given above are true and correct.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 319,
+   "latency_ms": 400,
    "cost_inr": 0.0,
    "tokens": 1049,
    "error": null
@@ -3343,14 +3343,14 @@
     "total": "25645.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 318,
+   "latency_ms": 432,
    "cost_inr": 0.0,
    "tokens": 982,
    "error": null
@@ -3401,16 +3401,16 @@
     "total": "57499.00",
     "notes": "Goods received in good condition. Payment within agreed credit terms.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 317,
+   "latency_ms": 476,
    "cost_inr": 0.0,
-   "tokens": 977,
+   "tokens": 1751,
    "error": null
   },
   {
@@ -3469,14 +3469,14 @@
     "total": "16403.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 316,
+   "latency_ms": 425,
    "cost_inr": 0.0,
    "tokens": 1001,
    "error": null
@@ -3543,14 +3543,14 @@
     "total": "40253.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 316,
+   "latency_ms": 403,
    "cost_inr": 0.0,
    "tokens": 1116,
    "error": null
@@ -3603,14 +3603,14 @@
     "total": "225539.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 315,
+   "latency_ms": 290,
    "cost_inr": 0.0,
    "tokens": 1012,
    "error": null
@@ -3657,14 +3657,14 @@
     "total": "72604.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 314,
+   "latency_ms": 251,
    "cost_inr": 0.0,
    "tokens": 1007,
    "error": null
@@ -3713,14 +3713,14 @@
     "total": "68560.00",
     "notes": "Please note our new bank account details below for all future payments.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 145,
+   "latency_ms": 180,
    "cost_inr": 0.0,
    "tokens": 1015,
    "error": null
@@ -3767,14 +3767,14 @@
     "total": "26706.00",
     "notes": "Subject to Pune jurisdiction. E. & O.E.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 144,
+   "latency_ms": 179,
    "cost_inr": 0.0,
    "tokens": 1017,
    "error": null
@@ -3825,14 +3825,14 @@
     "total": "61745.00",
     "notes": null,
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 143,
+   "latency_ms": 108,
    "cost_inr": 0.0,
    "tokens": 955,
    "error": null
@@ -3885,14 +3885,14 @@
     "total": "42428.00",
     "notes": "Goods received in good condition. Payment within agreed credit terms.",
     "confidence": {
-     "vendor_gstin": 0.97,
-     "invoice_number": 0.97,
+     "vendor_gstin": 1.0,
+     "invoice_number": 1.0,
      "invoice_date": 0.97,
      "total": 0.97,
      "lines": 0.97
     }
    },
-   "latency_ms": 142,
+   "latency_ms": 79,
    "cost_inr": 0.0,
    "tokens": 1023,
    "error": null

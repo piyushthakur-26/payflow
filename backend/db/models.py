@@ -258,3 +258,8 @@ ERP_TABLES = (
     "ap_invoices", "ap_invoice_lines", "payments",
 )  # fmt: skip
 READABLE_TABLES = (*ERP_TABLES, "runs", "run_steps", "approvals", "audit_log")
+
+
+def is_ours(name: str | None, type_: str, *_: object) -> bool:
+    """Alembic filter: LangGraph creates and migrates its own `checkpoint*` tables; autogenerate must leave them."""
+    return not (type_ == "table" and (name or "").startswith("checkpoint"))

@@ -77,7 +77,11 @@ class RunContext:
     policy: PolicyConfig = field(default_factory=load_policy)
     rates: GstRateTable = field(default_factory=load_gst_rates)
     checks: CheckFlags = field(default_factory=CheckFlags)
-    meter: UsageMeter = field(default_factory=lambda: UsageMeter(token_budget=60_000))
-    node_timeout_s: float = 90.0
+    meter: UsageMeter = field(default_factory=lambda: UsageMeter(load_policy().runtime.run_token_budget))
+    node_timeout_s: float | None = None  # None: policy.runtime.node_timeout_s
     llm_explanations: bool = True  # evals switch this off: wording does not affect the decision
     actor: str = "payflow"
+
+    @property
+    def timeout_s(self) -> float:
+        return self.node_timeout_s or self.policy.runtime.node_timeout_s
