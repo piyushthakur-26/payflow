@@ -22,6 +22,7 @@ from backend.app.runs import RunService
 from backend.app.settings import get_settings
 from backend.app.wiring import services
 from backend.db import runs as run_db
+from backend.tracing import get_tracer
 
 
 def _print(out: dict[str, Any]) -> None:
@@ -73,12 +74,15 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     settings = get_settings()
     configure_logging(settings.log_level, json_logs=False, stream=sys.stderr)  # stdout carries the result
-    if args.cmd == "process":
-        asyncio.run(process(args.file, args.hold_open))
-    elif args.cmd == "approve":
-        asyncio.run(approve(args.run_id, args.approver, args.action, args.role, args.comment))
-    else:
-        asyncio.run(show(args.run_id))
+    try:
+        if args.cmd == "process":
+            asyncio.run(process(args.file, args.hold_open))
+        elif args.cmd == "approve":
+            asyncio.run(approve(args.run_id, args.approver, args.action, args.role, args.comment))
+        else:
+            asyncio.run(show(args.run_id))
+    finally:
+        get_tracer().flush()
 
 
 if __name__ == "__main__":

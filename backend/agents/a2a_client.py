@@ -15,6 +15,7 @@ from a2a.client import A2ACardResolver, ClientConfig, create_client
 from a2a.helpers.proto_helpers import get_data_parts, new_data_part
 from a2a.types import AgentCard, Message, Role, SendMessageRequest
 
+from backend.tracing import RemoteParent, observe
 from policy_agent.contract import SKILL_ID, PolicyRequest, PolicyResponse
 
 
@@ -47,12 +48,20 @@ class A2APolicyClient:
         return self._client
 
     async def check(self, request: PolicyRequest) -> PolicyResponse:
+        with observe("a2a.check_invoice_policy", as_type="tool", metadata={"agent": self.base_url}) as span:
+            response = await self._check(request, RemoteParent(span.trace_id, span.span_id).traceparent)
+            span.update(output={"findings": [f.code.value for f in response.findings]})
+            return response
+
+    async def _check(self, request: PolicyRequest, traceparent: str) -> PolicyResponse:
         client = await self._connect()
         message = Message(
             message_id=str(uuid.uuid4()),
             role=Role.ROLE_USER,
             parts=[new_data_part(request.model_dump(mode="json"), media_type="application/json")],
         )
+        # The policy agent continues this trace from here: one invoice, one trace, across both services.
+        message.metadata.update({"traceparent": traceparent, "run_id": request.request_id})
         payloads: list[Any] = []
         async for event in client.send_message(SendMessageRequest(message=message)):
             if event.HasField("message"):

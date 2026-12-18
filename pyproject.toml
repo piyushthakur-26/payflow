@@ -40,6 +40,7 @@ serve = [
 policy = [
     "a2a-sdk[http-server]>=1.4",
     "uvicorn[standard]>=0.32",
+    "langfuse>=3.0",
 ]
 datagen = [
     "reportlab>=4.2",

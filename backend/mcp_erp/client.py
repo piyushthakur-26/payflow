@@ -14,7 +14,9 @@ from typing import Any
 from mcp import Client
 from mcp.server.mcpserver import MCPServer
 
+from backend.app.logs import redact_value
 from backend.rules.models import BankAccount, Company, GoodsReceipt, LedgerInvoice, PurchaseOrder, Vendor
+from backend.tracing import observe
 
 
 class ErpToolError(RuntimeError):
@@ -29,12 +31,19 @@ class McpErp:
     async def _call(self, tool: str, *, wrapped: bool = True, **args: Any) -> Any:
         """Structured output of a tool. Lists and optionals arrive as {"result": ...}; a plain model unwrapped."""
         self.calls[tool] = self.calls.get(tool, 0) + 1
-        result = await self.client.call_tool(tool, {k: v for k, v in args.items() if v is not None})
-        content = result.structured_content
-        if result.is_error or content is None or (wrapped and "result" not in content):
-            text = " ".join(getattr(c, "text", "") for c in result.content)
-            raise ErpToolError(f"ERP tool {tool} failed: {text[:300]}")
-        return content["result"] if wrapped else content
+        sent = {k: v for k, v in args.items() if v is not None}
+        with observe(f"erp.{tool}", as_type="tool", input=redact_value(sent)) as span:
+            result = await self.client.call_tool(tool, sent)
+            content = result.structured_content
+            if result.is_error or content is None or (wrapped and "result" not in content):
+                text = " ".join(getattr(c, "text", "") for c in result.content)
+                span.update(level="ERROR", status_message=text[:200])
+                raise ErpToolError(f"ERP tool {tool} failed: {text[:300]}")
+            value = content["result"] if wrapped else content
+            span.update(
+                output={"items": len(value)} if isinstance(value, list) else {"found": value is not None}
+            )
+            return value
 
     async def get_company_profile(self) -> Company:
         return Company.model_validate(await self._call("get_company_profile", wrapped=False))

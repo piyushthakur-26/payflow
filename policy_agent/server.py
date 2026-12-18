@@ -43,9 +43,11 @@ from fastapi import FastAPI
 from pydantic import ValidationError
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from backend.app import logs
 from backend.app.logs import configure_logging
 from backend.app.settings import get_settings, require_production_ready
 from backend.rules.config import PolicyConfig, load_policy
+from backend.tracing import RemoteParent, observe
 from policy_agent.checks import run_checks
 from policy_agent.contract import CONTRACT_VERSION, SKILL_ID, PolicyRequest
 
@@ -102,7 +104,20 @@ class PolicyExecutor(AgentExecutor):
         self.policy = policy
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
-        payload = self.answer(context.message.parts if context.message else [])
+        meta = context.message.metadata if context.message else None
+        parent = RemoteParent.parse(str(meta["traceparent"])) if meta and "traceparent" in meta else None
+        run_id = str(meta["run_id"]) if meta and "run_id" in meta else None
+        logs.run_id.set(run_id)
+        with observe(
+            "policy_agent.check_invoice_policy", as_type="agent", parent=parent, run_id=run_id
+        ) as span:
+            payload = self.answer(context.message.parts if context.message else [])
+            span.update(
+                output={"findings": [f["code"] for f in payload.get("findings", [])]} if "findings" in payload
+                else {"error": payload.get("error")},
+                metadata={"checks": payload.get("checks_run", []), "run_id": run_id},
+                **({"level": "ERROR"} if "error" in payload else {}),
+            )  # fmt: skip
         await event_queue.enqueue_event(
             Message(
                 message_id=str(uuid.uuid4()),
