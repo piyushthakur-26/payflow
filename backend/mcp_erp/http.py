@@ -41,11 +41,17 @@ class BearerTokenMiddleware:
         await self.app(scope, receive, send)
 
 
-def build_http_app(token: str, server: MCPServer | None = None, host: str = "127.0.0.1") -> Any:
-    """Stateless JSON responses: every tool is a single read, so there is no session state worth keeping."""
+def build_http_app(
+    token: str, server: MCPServer | None = None, host: str = "127.0.0.1", path: str = "/mcp"
+) -> Any:
+    """Stateless JSON responses: every tool is a single read, so there is no session state worth keeping.
+
+    `path` is "/" when the API mounts the app under /mcp. A local `host` turns on the SDK's DNS-rebinding check
+    (Host must be localhost); behind Cloud Run the API passes 0.0.0.0 and the bearer token is the gate.
+    """
     server = server or build_erp_server(sql_reader)
     app = server.streamable_http_app(
-        streamable_http_path="/mcp", stateless_http=True, json_response=True, host=host
+        streamable_http_path=path, stateless_http=True, json_response=True, host=host
     )
     app.add_middleware(BearerTokenMiddleware, token=token)
     return app

@@ -9,7 +9,10 @@ from __future__ import annotations
 import asyncio
 import re
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from backend.app.settings import Settings
 
 EXTENSIONS = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg"}
 _KEY = re.compile(r"^[0-9a-f]{64}\.(pdf|png|jpg)$")
@@ -54,3 +57,33 @@ class LocalFiles:
 
     async def get(self, uri: str) -> bytes:
         return await asyncio.to_thread((self.root / _checked_key(uri, self.scheme)).read_bytes)
+
+
+class GcsFiles:
+    """Uploads in a Google Cloud Storage bucket (Cloud Run). The bucket's lifecycle rule deletes uploads after a
+    day; samples are served from the image, not from here.
+    """
+
+    scheme = "gs://"
+
+    def __init__(self, bucket: str, prefix: str = "uploads/") -> None:
+        from google.cloud import storage  # imported here: the local stack does not need the GCS client
+
+        self.bucket = storage.Client().bucket(bucket)
+        self.prefix = prefix
+
+    async def put(self, sha256: str, mime_type: str, data: bytes) -> str:
+        key = object_key(sha256, mime_type)
+        blob = self.bucket.blob(self.prefix + key)
+        if not await asyncio.to_thread(blob.exists):
+            await asyncio.to_thread(blob.upload_from_string, data, content_type=mime_type)
+        return self.scheme + key
+
+    async def get(self, uri: str) -> bytes:
+        blob = self.bucket.blob(self.prefix + _checked_key(uri, self.scheme))
+        data: bytes = await asyncio.to_thread(blob.download_as_bytes)
+        return data
+
+
+def build_storage(settings: Settings) -> FileStorage:
+    return GcsFiles(settings.gcs_bucket_name) if settings.gcs_bucket_name else LocalFiles(settings.upload_dir)
