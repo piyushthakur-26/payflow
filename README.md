@@ -163,7 +163,7 @@ unseen-layout and adversarial splits, where quota held, accuracy was 97.5% and 1
 **In CI.** Every push replays the smoke split on recorded model answers and fails on any unsafe approval or an
 accuracy drop of more than 3 points.
 
-**Tests.** 290 Python tests (rules, agents, the A2A and MCP services, the API, and integration tests on Postgres,
+**Tests.** 292 Python tests (rules, agents, the A2A and MCP services, the API, and integration tests on Postgres,
 including one that kills the process with SIGKILL while an invoice waits for approval and resumes it), with 91% line
 coverage of `backend/` and `policy_agent/`. Hypothesis properties pin the safety rules. 8 Playwright tests cover the
 web flows against a real API, policy service and database. None of them need an API key.
