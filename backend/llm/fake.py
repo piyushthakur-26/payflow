@@ -114,6 +114,19 @@ class FakeLLM:
         out["confidence"] = truth["confidence"]
         return json.dumps(out)
 
+    def _judge_explanation(self, prompt: RenderedPrompt) -> str:
+        """A strict, literal grader for offline runs: each reason's detail must appear in the explanation."""
+        explanation = str(prompt.variables.get("explanation", "")).lower()
+        reasons: list[dict[str, Any]] = prompt.variables.get("reasons", [])
+        covered = sum(r["message"].lower()[:40] in explanation for r in reasons)
+        complete = 5 if not reasons or covered == len(reasons) else max(1, 5 - 2 * (len(reasons) - covered))
+        verb = {"APPROVE": "approv", "REJECT": "reject", "HOLD": "hold"}[
+            str(prompt.variables.get("decision"))
+        ]
+        faithful = 5 if verb in explanation else 2
+        return json.dumps({"faithful": faithful, "complete": complete, "clear": 4, "changes_decision": faithful < 3,
+                           "invented": [], "comment": "literal check"})  # fmt: skip
+
     def _explain_decision(self, prompt: RenderedPrompt) -> str:
         decision = prompt.variables.get("decision", "HOLD")
         reasons: list[dict[str, Any]] = prompt.variables.get("reasons", [])

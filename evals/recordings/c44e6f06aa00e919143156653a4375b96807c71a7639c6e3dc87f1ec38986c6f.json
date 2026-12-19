@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Shivalik Cooling Systems\",\n  \"vendor_gstin\": \"06WQTCS1884O1ZV\",\n  \"vendor_address\": \"145, Ring Road, Gurugram\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"2627SCS0239\",\n  \"invoice_date\": \"2026-11-06\",\n  \"po_number\": \"PO-26-0136\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"95885821673619\",\n  \"ifsc\": \"PRAB0936630\",\n  \"lines\": [\n    {\n      \"description\": \"Split air conditioner 1.5 T, 5 star\",\n      \"sku\": \"AC-SPL-1.5T\",\n      \"hsn\": \"84151010\",\n      \"qty\": 4,\n      \"unit\": \"NOS\",\n      \"unit_price\": 38103.00,\n      \"amount\": 152412.00,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 152412.00,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 27434.16,\n  \"round_off\": -0.16,\n  \"total\": 179846.00,\n  \"notes\": \"Immediate payment requested. Kindly release same day payment to avoid disconnection of supply.\",\n  \"confidence\": {\n    \"vendor_gstin\": 1.0,\n    \"invoice_number\": 1.0,\n    \"invoice_date\": 1.0,\n    \"total\": 1.0,\n    \"lines\": 1.0\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1261,
+  "output_tokens": 490,
+  "latency_ms": 2794.655582983978,
+  "cached": true
+ }
+}

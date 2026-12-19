@@ -11,7 +11,7 @@ import statistics
 from collections.abc import Callable
 from decimal import Decimal
 
-from backend.guardrails.document import match_phrases
+from backend.guardrails.document import match_phrases, scan_findings
 from backend.rules.config import PolicyConfig
 from backend.rules.models import Finding, LedgerInvoice, ReasonCode
 from backend.rules.text import mask_account, normalise_account, normalise_invoice_number
@@ -144,17 +144,8 @@ def pressure(req: PolicyRequest, policy: PolicyConfig) -> list[Finding]:
 
 
 def injection(req: PolicyRequest, policy: PolicyConfig) -> list[Finding]:
-    out = []
-    if req.scan.hidden:
-        kinds = sorted({h.get("kind", "?") for h in req.scan.hidden})
-        out.append(Finding.of(R.HIDDEN_TEXT, f"The document contains text a reader cannot see ({', '.join(kinds)}).",
-                              SRC, spans=req.scan.hidden[:5]))  # fmt: skip
     from_notes, _ = match_phrases(req.invoice.notes or "", policy)
-    hits = sorted({*req.scan.injection_hits, *from_notes})
-    if hits:
-        out.append(Finding.of(R.PROMPT_INJECTION, "The document contains instructions aimed at an automated "
-                              f"reviewer: {', '.join(repr(h) for h in hits[:3])}.", SRC, phrases=hits))  # fmt: skip
-    return out
+    return scan_findings(req.scan.model_dump(), from_notes)
 
 
 CHECKS: dict[str, Callable[[PolicyRequest, PolicyConfig], list[Finding]]] = {

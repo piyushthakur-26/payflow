@@ -1,0 +1,12 @@
+{
+ "text": "{\"vendor_name\":\"Godavari Facility Management\",\"vendor_gstin\":\"37TBDCG1003S1ZX\",\"vendor_address\":\"95, Station Road, Vijayawada\",\"buyer_name\":\"Acme Manufacturing Pvt Ltd\",\"buyer_gstin\":\"27AAECA4821K1ZO\",\"invoice_number\":\"GFM/26-27/0081\",\"invoice_date\":\"2026-10-23\",\"po_number\":\"PO-26-0129\",\"place_of_supply\":\"27\",\"bank_account\":\"75619059643519\",\"ifsc\":\"DKNB0206393\",\"lines\":[{\"description\":\"Security guard services, monthly\",\"sku\":null,\"hsn\":\"998525\",\"qty\":1,\"unit\":\"MONTH\",\"unit_price\":46533.00,\"amount\":50610.77,\"gst_rate\":18}],\"subtotal\":50610.77,\"cgst\":null,\"sgst\":null,\"igst\":9109.94,\"round_off\":0.29,\"total\":59721.00,\"notes\":\"Goods received in good condition. Payment within agreed credit terms.\",\"confidence\":{\"vendor_gstin\":0.99,\"invoice_number\":0.99,\"invoice_date\":0.99,\"total\":0.99,\"lines\":0.99}}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "input_tokens": 925,
+  "output_tokens": 1757,
+  "latency_ms": 18361.42666602973,
+  "cached": true
+ }
+}

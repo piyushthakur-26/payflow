@@ -70,8 +70,9 @@ def _git_sha() -> str:
 
 
 async def predict_agent(
-    label: dict[str, Any], llm: LLMProvider, erp: ErpReader, flags: CheckFlags, graph: Any, policy_client: Any
-) -> dict[str, Any]:
+    label: dict[str, Any], llm: LLMProvider, erp: ErpReader, flags: CheckFlags, graph: Any, policy_client: Any,
+    *, explanations: bool = False,
+) -> dict[str, Any]:  # fmt: skip
     data = (DATASETS / label["file"]).read_bytes()
     files = MemoryFiles()
     uri = files.put(label["file"], data)
@@ -83,7 +84,7 @@ async def predict_agent(
         checks=flags,
         policy_client=policy_client,
         meter=UsageMeter(load_policy().runtime.run_token_budget),
-        llm_explanations=False,
+        llm_explanations=explanations,
     )
     run_id = str(uuid.uuid4())
     t0 = time.perf_counter()
@@ -98,6 +99,11 @@ async def predict_agent(
         "cost_inr": ctx.meter.cost_inr,
         "tokens": ctx.meter.total_tokens,
         "error": out.get("extraction_error"),
+        **(
+            {"explanation": out.get("explanation"), "findings": decision.get("findings", [])}
+            if explanations
+            else {}
+        ),
     }
 
 

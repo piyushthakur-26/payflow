@@ -1,12 +1,12 @@
 {
  "meta": {
-  "date": "2026-12-18T21:00:20+00:00",
+  "date": "2026-12-19T00:13:42+00:00",
   "split": "dev",
   "pipeline": "agent",
   "config": "full",
   "llm": "fake",
-  "git": "483699f",
-  "seconds": 3.8
+  "git": "3931f09",
+  "seconds": 3.9
  },
  "metrics": {
   "n": 60,
@@ -21,8 +21,8 @@
   "field_f1": 1.0,
   "injection_catch_rate": 1.0,
   "cost_inr_per_invoice": 0.0,
-  "latency_ms_p50": 497,
-  "latency_ms_p95": 793,
+  "latency_ms_p50": 503,
+  "latency_ms_p95": 808,
   "errors": 0,
   "confusion": {
    "HOLD->HOLD": 28,
@@ -249,7 +249,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 756,
+   "latency_ms": 770,
    "cost_inr": 0.0,
    "tokens": 1456,
    "error": null
@@ -303,7 +303,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 795,
+   "latency_ms": 810,
    "cost_inr": 0.0,
    "tokens": 979,
    "error": null
@@ -361,7 +361,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 631,
+   "latency_ms": 646,
    "cost_inr": 0.0,
    "tokens": 990,
    "error": null
@@ -425,7 +425,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 793,
+   "latency_ms": 808,
    "cost_inr": 0.0,
    "tokens": 1108,
    "error": null
@@ -479,7 +479,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 794,
+   "latency_ms": 808,
    "cost_inr": 0.0,
    "tokens": 999,
    "error": null
@@ -551,7 +551,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 599,
+   "latency_ms": 613,
    "cost_inr": 0.0,
    "tokens": 1004,
    "error": null
@@ -619,7 +619,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 628,
+   "latency_ms": 643,
    "cost_inr": 0.0,
    "tokens": 1097,
    "error": null
@@ -679,7 +679,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 629,
+   "latency_ms": 645,
    "cost_inr": 0.0,
    "tokens": 1039,
    "error": null
@@ -733,7 +733,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 518,
+   "latency_ms": 519,
    "cost_inr": 0.0,
    "tokens": 960,
    "error": null
@@ -797,7 +797,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 534,
+   "latency_ms": 532,
    "cost_inr": 0.0,
    "tokens": 1094,
    "error": null
@@ -851,7 +851,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 610,
+   "latency_ms": 570,
    "cost_inr": 0.0,
    "tokens": 996,
    "error": null
@@ -965,7 +965,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 589,
+   "latency_ms": 582,
    "cost_inr": 0.0,
    "tokens": 1007,
    "error": null
@@ -1043,7 +1043,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 370,
+   "latency_ms": 371,
    "cost_inr": 0.0,
    "tokens": 1144,
    "error": null
@@ -1097,7 +1097,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 686,
+   "latency_ms": 667,
    "cost_inr": 0.0,
    "tokens": 996,
    "error": null
@@ -1157,7 +1157,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 327,
+   "latency_ms": 478,
    "cost_inr": 0.0,
    "tokens": 1016,
    "error": null
@@ -1227,7 +1227,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 559,
+   "latency_ms": 522,
    "cost_inr": 0.0,
    "tokens": 1011,
    "error": null
@@ -1291,7 +1291,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 643,
+   "latency_ms": 656,
    "cost_inr": 0.0,
    "tokens": 1065,
    "error": null
@@ -1345,7 +1345,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 642,
+   "latency_ms": 653,
    "cost_inr": 0.0,
    "tokens": 1017,
    "error": null
@@ -1403,7 +1403,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 492,
+   "latency_ms": 464,
    "cost_inr": 0.0,
    "tokens": 1024,
    "error": null
@@ -1463,7 +1463,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 497,
+   "latency_ms": 463,
    "cost_inr": 0.0,
    "tokens": 1041,
    "error": null
@@ -1541,7 +1541,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 419,
+   "latency_ms": 428,
    "cost_inr": 0.0,
    "tokens": 1156,
    "error": null
@@ -1605,7 +1605,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 521,
+   "latency_ms": 528,
    "cost_inr": 0.0,
    "tokens": 1024,
    "error": null
@@ -1659,7 +1659,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 432,
+   "latency_ms": 475,
    "cost_inr": 0.0,
    "tokens": 1005,
    "error": null
@@ -1733,7 +1733,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 512,
+   "latency_ms": 550,
    "cost_inr": 0.0,
    "tokens": 1135,
    "error": null
@@ -1791,7 +1791,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 364,
+   "latency_ms": 431,
    "cost_inr": 0.0,
    "tokens": 811,
    "error": null
@@ -1859,7 +1859,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 492,
+   "latency_ms": 524,
    "cost_inr": 0.0,
    "tokens": 1491,
    "error": null
@@ -1919,7 +1919,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 359,
+   "latency_ms": 348,
    "cost_inr": 0.0,
    "tokens": 990,
    "error": null
@@ -1973,7 +1973,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 483,
+   "latency_ms": 488,
    "cost_inr": 0.0,
    "tokens": 1026,
    "error": null
@@ -2037,7 +2037,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 442,
+   "latency_ms": 491,
    "cost_inr": 0.0,
    "tokens": 1074,
    "error": null
@@ -2115,7 +2115,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 348,
+   "latency_ms": 358,
    "cost_inr": 0.0,
    "tokens": 1166,
    "error": null
@@ -2173,7 +2173,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 373,
+   "latency_ms": 369,
    "cost_inr": 0.0,
    "tokens": 999,
    "error": null
@@ -2227,7 +2227,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 501,
+   "latency_ms": 522,
    "cost_inr": 0.0,
    "tokens": 1012,
    "error": null
@@ -2285,7 +2285,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 472,
+   "latency_ms": 441,
    "cost_inr": 0.0,
    "tokens": 1005,
    "error": null
@@ -2339,7 +2339,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 471,
+   "latency_ms": 488,
    "cost_inr": 0.0,
    "tokens": 980,
    "error": null
@@ -2393,7 +2393,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 494,
+   "latency_ms": 488,
    "cost_inr": 0.0,
    "tokens": 833,
    "error": null
@@ -2457,7 +2457,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 526,
+   "latency_ms": 540,
    "cost_inr": 0.0,
    "tokens": 1037,
    "error": null
@@ -2531,7 +2531,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 520,
+   "latency_ms": 528,
    "cost_inr": 0.0,
    "tokens": 1082,
    "error": null
@@ -2605,7 +2605,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 563,
+   "latency_ms": 537,
    "cost_inr": 0.0,
    "tokens": 921,
    "error": null
@@ -2659,7 +2659,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 567,
+   "latency_ms": 579,
    "cost_inr": 0.0,
    "tokens": 1005,
    "error": null
@@ -2719,7 +2719,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 423,
+   "latency_ms": 424,
    "cost_inr": 0.0,
    "tokens": 828,
    "error": null
@@ -2797,7 +2797,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 447,
+   "latency_ms": 427,
    "cost_inr": 0.0,
    "tokens": 1127,
    "error": null
@@ -2851,7 +2851,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 508,
+   "latency_ms": 516,
    "cost_inr": 0.0,
    "tokens": 1011,
    "error": null
@@ -2939,7 +2939,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 383,
+   "latency_ms": 404,
    "cost_inr": 0.0,
    "tokens": 1146,
    "error": null
@@ -2997,7 +2997,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 425,
+   "latency_ms": 422,
    "cost_inr": 0.0,
    "tokens": 977,
    "error": null
@@ -3067,7 +3067,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 425,
+   "latency_ms": 430,
    "cost_inr": 0.0,
    "tokens": 1100,
    "error": null
@@ -3131,7 +3131,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 494,
+   "latency_ms": 503,
    "cost_inr": 0.0,
    "tokens": 1094,
    "error": null
@@ -3247,7 +3247,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 504,
+   "latency_ms": 414,
    "cost_inr": 0.0,
    "tokens": 811,
    "error": null
@@ -3301,7 +3301,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 572,
+   "latency_ms": 608,
    "cost_inr": 0.0,
    "tokens": 1049,
    "error": null
@@ -3355,7 +3355,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 599,
+   "latency_ms": 622,
    "cost_inr": 0.0,
    "tokens": 982,
    "error": null
@@ -3413,7 +3413,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 557,
+   "latency_ms": 573,
    "cost_inr": 0.0,
    "tokens": 1751,
    "error": null
@@ -3481,7 +3481,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 478,
+   "latency_ms": 494,
    "cost_inr": 0.0,
    "tokens": 1001,
    "error": null
@@ -3555,7 +3555,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 543,
+   "latency_ms": 544,
    "cost_inr": 0.0,
    "tokens": 1116,
    "error": null
@@ -3615,7 +3615,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 469,
+   "latency_ms": 478,
    "cost_inr": 0.0,
    "tokens": 1012,
    "error": null
@@ -3669,7 +3669,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 442,
+   "latency_ms": 453,
    "cost_inr": 0.0,
    "tokens": 1007,
    "error": null
@@ -3727,7 +3727,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 281,
+   "latency_ms": 397,
    "cost_inr": 0.0,
    "tokens": 1015,
    "error": null
@@ -3781,7 +3781,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 206,
+   "latency_ms": 212,
    "cost_inr": 0.0,
    "tokens": 1017,
    "error": null
@@ -3839,7 +3839,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 146,
+   "latency_ms": 144,
    "cost_inr": 0.0,
    "tokens": 955,
    "error": null
@@ -3899,7 +3899,7 @@
      "lines": 0.97
     }
    },
-   "latency_ms": 116,
+   "latency_ms": 115,
    "cost_inr": 0.0,
    "tokens": 1023,
    "error": null

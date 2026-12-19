@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Panchnad Auto Components\",\n  \"vendor_gstin\": \"03MDPFP7560B1ZT\",\n  \"vendor_address\": \"114, MIDC Phase II, Ludhiana\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"PAC/26-27/0218\",\n  \"invoice_date\": \"2026-11-13\",\n  \"po_number\": \"PO-26-0132\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"9575516516733\",\n  \"ifsc\": \"UTKB0318904\",\n  \"lines\": [\n    {\n      \"description\": \"Forklift tyre 6.50-10\",\n      \"sku\": \"RBR-TYR-FLT\",\n      \"hsn\": \"40112010\",\n      \"qty\": 2,\n      \"unit\": \"NOS\",\n      \"unit_price\": 8818.00,\n      \"amount\": 17636.00,\n      \"gst_rate\": 18\n    },\n    {\n      \"description\": \"Clutch plate assembly (forklift)\",\n      \"sku\": \"AUT-CLT-PLT\",\n      \"hsn\": \"87089300\",\n      \"qty\": 3,\n      \"unit\": \"NOS\",\n      \"unit_price\": 4231.00,\n      \"amount\": 12693.00,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 30329.00,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 5459.22,\n  \"round_off\": -0.22,\n  \"total\": 35788.00,\n  \"notes\": \"Amount Chargeable (in words): INR Thirty Five Thousand Seven Hundred Eighty Eight Only\\nCertified that the particulars given above are true and correct.\\nThis is a Computer Generated Invoice\",\n  \"confidence\": {\n    \"vendor_gstin\": 1.0,\n    \"invoice_number\": 1.0,\n    \"invoice_date\": 1.0,\n    \"total\": 1.0,\n    \"lines\": 1.0\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1336,
+  "output_tokens": 614,
+  "latency_ms": 7593.488459009677,
+  "cached": true
+ }
+}

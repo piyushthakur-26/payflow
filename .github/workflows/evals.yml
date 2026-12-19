@@ -1,0 +1,44 @@
+name: Full evals
+
+# Manual: runs real model calls on the chosen splits and uploads the updated results as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: "dev | test | unseen_layout | adversarial | all"
+        default: all
+      ablation:
+        description: "Also run the ablation configs (test split)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LLM_PROVIDER: auto
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Agents
+        run: uv run python -m evals.run --split "${{ inputs.split }}" --pipeline agent --llm live --concurrency 2 --quiet
+      - name: Baseline
+        run: uv run python -m evals.run --split "${{ inputs.split }}" --pipeline baseline --config baseline --llm live --concurrency 2 --quiet
+      - name: Ablation
+        if: ${{ inputs.ablation }}
+        run: uv run python -m evals.run --split test --ablation --llm live --concurrency 2 --quiet
+      - name: Upload results
+        # Results are not committed by the workflow: download them and commit them yourself.
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-${{ github.run_id }}
+          path: evals/results

@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Kaveri Bearings Pvt Ltd\",\n  \"vendor_gstin\": \"29GBCCK8104N1ZY\",\n  \"vendor_address\": \"143, Ring Road, Bengaluru\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"KB/26-27/0321\",\n  \"invoice_date\": \"2026-10-24\",\n  \"po_number\": \"PO-26-0138\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"33970412123023\",\n  \"ifsc\": \"DKNB0195119\",\n  \"lines\": [\n    {\n      \"description\": \"Deep groove ball bearing 6205-2RS\",\n      \"sku\": \"BRG-6205\",\n      \"hsn\": \"84821011\",\n      \"qty\": 72,\n      \"unit\": \"NOS\",\n      \"unit_price\": 194.78,\n      \"amount\": 14024.16,\n      \"gst_rate\": 18\n    },\n    {\n      \"description\": \"Taper roller bearing 30206\",\n      \"sku\": \"BRG-TPR-30206\",\n      \"hsn\": \"84822013\",\n      \"qty\": 23,\n      \"unit\": \"NOS\",\n      \"unit_price\": 622.83,\n      \"amount\": 14325.09,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 28349.25,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 5102.87,\n  \"round_off\": -0.12,\n  \"total\": 33452.00,\n  \"notes\": \"Goods received in good condition. Payment within agreed credit terms.\",\n  \"confidence\": {\n    \"vendor_gstin\": 1,\n    \"invoice_number\": 1,\n    \"invoice_date\": 1,\n    \"total\": 1,\n    \"lines\": 1\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1318,
+  "output_tokens": 586,
+  "latency_ms": 2356.480957940221,
+  "cached": true
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Ganga Electricals\",\n  \"vendor_gstin\": \"09SUGFG7101D1Z5\",\n  \"vendor_address\": \"160, MIDC Phase II, Noida\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"2627GE0383\",\n  \"invoice_date\": \"2026-10-21\",\n  \"po_number\": \"PO-26-0159\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"79527099881527\",\n  \"ifsc\": \"PRAB0162496\",\n  \"lines\": [\n    {\n      \"description\": \"Copper cable 2.5 sq mm, 90 m coil\",\n      \"sku\": \"EL-CBL-2.5SQ\",\n      \"hsn\": \"85444910\",\n      \"qty\": 4,\n      \"unit\": \"COIL\",\n      \"unit_price\": 4016.00,\n      \"amount\": 16064.00,\n      \"gst_rate\": 18\n    },\n    {\n      \"description\": \"Copper cable 4 sq mm, 90 m coil\",\n      \"sku\": \"EL-CBL-4SQ\",\n      \"hsn\": \"85444920\",\n      \"qty\": 2,\n      \"unit\": \"COIL\",\n      \"unit_price\": 6002.00,\n      \"amount\": 12004.00,\n      \"gst_rate\": 18\n    },\n    {\n      \"description\": \"MCB 32 A, double pole\",\n      \"sku\": \"EL-MCB-32A\",\n      \"hsn\": \"85362030\",\n      \"qty\": 36,\n      \"unit\": \"NOS\",\n      \"unit_price\": 417.45,\n      \"amount\": 15028.20,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 43096.20,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 7757.32,\n  \"round_off\": 0.48,\n  \"total\": 50854.00,\n  \"notes\": \"This is a Computer Generated Invoice\",\n  \"confidence\": {\n    \"vendor_gstin\": 1.0,\n    \"invoice_number\": 1.0,\n    \"invoice_date\": 1.0,\n    \"total\": 1.0,\n    \"lines\": 1.0\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1394,
+  "output_tokens": 703,
+  "latency_ms": 2196.2977499933913,
+  "cached": true
+ }
+}

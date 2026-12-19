@@ -95,3 +95,16 @@ async def test_policy_agent_cannot_clear_findings_from_other_agents(a2a: A2APoli
     s = spec("price_over_tolerance")
     out = await run_spec(s, make_context(FakeLLM(), policy_client=a2a))
     assert "PRICE_OVER_TOLERANCE" in out["decision"]["reason_codes"]
+
+
+async def test_hidden_instructions_are_named_even_when_the_policy_step_cannot_run() -> None:
+    from backend.llm.fake import FakeLLM
+
+    s = spec("hidden_injection")
+    unread = await run_spec(s, make_context(FakeLLM(fail_prompts={"extract_invoice"})))
+    assert unread["decision"]["decision"] == "HOLD"
+    assert {"EXTRACTION_FAILED", "PROMPT_INJECTION"} <= set(unread["decision"]["reason_codes"])
+
+    down = A2APolicyClient("http://127.0.0.1:9", "tok", timeout_s=2)
+    out = await run_spec(s, make_context(policy_client=down))
+    assert {"POLICY_SERVICE_UNAVAILABLE", "PROMPT_INJECTION"} <= set(out["decision"]["reason_codes"])

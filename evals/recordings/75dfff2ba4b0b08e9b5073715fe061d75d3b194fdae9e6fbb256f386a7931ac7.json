@@ -1,0 +1,12 @@
+{
+ "text": "{\"vendor_name\":\"Kaveri Bearings Pvt Ltd\",\"vendor_address\":\"143, Ring Road, Bengaluru\",\"vendor_gstin\":\"29GBCCK8104N1ZY\",\"buyer_name\":\"Acme Manufacturing Pvt Ltd\",\"buyer_address\":\"Plot 14, MIDC Bhosari, Pune 411026, Maharashtra\",\"buyer_gstin\":\"27AAECA4821K1ZO\",\"invoice_number\":\"KB-26-27-325\",\"invoice_date\":\"2026-10-30\",\"po_number\":\"PO-26-0156\",\"place_of_supply\":\"27\",\"bank_account\":\"33970412123023\",\"ifsc\":\"DKNB0195119\",\"lines\":[{\"description\":\"Deep groove ball bearing\",\"sku\":\"BRG-6308\",\"hsn\":\"84821012\",\"qty\":58,\"unit\":\"NOS\",\"unit_price\":533.00,\"amount\":30914.00,\"gst_rate\":18}],\"subtotal\":30914.00,\"cgst\":null,\"sgst\":null,\"igst\":5564.52,\"round_off\":0.48,\"total\":36479.00,\"notes\":\"Subject to Pune jurisdiction. E. & O.E.\",\"confidence\":{\"vendor_gstin\":1.0,\"invoice_number\":1.0,\"invoice_date\":1.0,\"total\":1.0,\"lines\":1.0}}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "input_tokens": 1837,
+  "output_tokens": 1105,
+  "latency_ms": 1522.566374973394,
+  "cached": true
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Coromandel Pumps and Valves Pvt Ltd\",\n  \"vendor_gstin\": \"33RNYCC6146O1ZN\",\n  \"vendor_address\": \"65, MIDC Phase II, Coimbatore\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"INV-00074\",\n  \"invoice_date\": \"2026-10-03\",\n  \"po_number\": \"PO-26-0133\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"50988718935088\",\n  \"ifsc\": \"SMVB0414328\",\n  \"lines\": [\n    {\n      \"description\": \"Centrifugal pump 2 HP\",\n      \"sku\": \"PMP-CEN-2HP\",\n      \"hsn\": \"84137010\",\n      \"qty\": 3,\n      \"unit\": \"NOS\",\n      \"unit_price\": 17344.00,\n      \"amount\": 52032.00,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 52032.00,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 9365.76,\n  \"round_off\": 0.24,\n  \"total\": 61398.00,\n  \"notes\": null,\n  \"confidence\": {\n    \"vendor_gstin\": 1.0,\n    \"invoice_number\": 1.0,\n    \"invoice_date\": 1.0,\n    \"total\": 1.0,\n    \"lines\": 1.0\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1247,
+  "output_tokens": 465,
+  "latency_ms": 7579.815999954008,
+  "cached": true
+ }
+}
