@@ -27,7 +27,7 @@ from backend.agents.coordinator import (
     stream_invoice,
 )
 from backend.app.budget import check_daily_budget, record_usage
-from backend.app.samples import load_samples, sample_bytes
+from backend.app.samples import load_samples, sample_bytes, samples_recorded
 from backend.app.storage import FileStorage
 from backend.app.wiring import Services
 from backend.db import runs as run_db
@@ -103,6 +103,9 @@ class RunService:
         sample = load_samples().get(sample_id)
         if sample is None:
             raise SampleNotFound(sample_id)
+        # Recorded samples replay free answers, so they keep working after the cap; unrecorded ones call the model.
+        if not samples_recorded(self.svc.settings.samples_dir):
+            await self.check_budget()
         return await self.create(sample_bytes(sample), sample.file, source="sample", sample_id=sample_id)
 
     async def check_budget(self) -> None:

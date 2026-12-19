@@ -40,6 +40,21 @@ async def test_uploads_stop_when_the_daily_budget_is_spent(clean_db: Engine, tmp
         )  # refused before anything was stored
 
 
+async def test_samples_skip_the_budget_only_when_recorded(clean_db: Engine, tmp_path: Path) -> None:
+    big = LLMUsage(prompt_id="extract_invoice", provider="gemini", model="gemini-3.5-flash",
+                   input_tokens=4_000_000, output_tokens=1_000_000)  # fmt: skip
+    await record_usage(None, [big])
+    unrecorded, recorded = tmp_path / "unrecorded", tmp_path / "recorded"
+    (recorded / "recordings").mkdir(parents=True)
+    (recorded / "recordings" / "answer.json").write_text("{}")
+    async with services(settings(tmp_path, daily_llm_budget_inr=1.0, samples_dir=unrecorded)) as svc:
+        with pytest.raises(DailyBudgetExceeded):
+            await RunService(svc).create_sample("clean")
+    async with services(settings(tmp_path, daily_llm_budget_inr=1.0, samples_dir=recorded)) as svc:
+        state = await RunService(svc).create_sample("clean")
+        assert state["source"] == "sample"
+
+
 async def test_actions_are_checked_before_resuming(clean_db: Engine, tmp_path: Path) -> None:
     async with services(settings(tmp_path)) as svc:
         runs = RunService(svc)

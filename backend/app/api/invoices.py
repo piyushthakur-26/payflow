@@ -62,7 +62,7 @@ async def process_invoice(
     if (file is None) == (sample_id is None):
         raise HTTPException(400, "Send either a file or a sample_id.")
     if file is not None:
-        await runs.check_budget()  # samples replay recorded model answers, so they work after the cap too
+        await runs.check_budget()  # samples: checked in create_sample, unless their answers are recorded
         limit = int(runs.svc.settings.max_upload_mb * 1024 * 1024)
         data = await file.read(limit + 1)
         state = await runs.create(data, file.filename or "invoice", source="upload")
