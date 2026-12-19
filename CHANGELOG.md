@@ -12,6 +12,8 @@ All notable changes. Dates are IST.
 - Docker images for the API, policy service and web app (multi-stage, non-root, healthchecks) and a
   `docker compose` stack that runs without API keys.
 - `infra/smoke.sh`, an end-to-end smoke test for a running stack.
+- Deployment to Cloud Run, Neon and Vercel: idempotent setup scripts, a tag-triggered deploy workflow with keyless
+  GCP access, migrations as a Cloud Run job, and a daily job that resets the demo and processes the samples.
 - FastAPI service: processing with server-sent events, invoice list and detail, approvals with signed approver
   tokens, dashboard metrics, Ask, eval results, and the ERP MCP server at `/mcp`.
 - Evals: smoke gate in CI on recorded model responses, ablation table, model-judged explanations with a
@@ -21,6 +23,9 @@ All notable changes. Dates are IST.
   budget.
 
 ### Fixed
+- The checkpointer held one Postgres connection for the life of the process, which breaks when a serverless
+  database suspends while the API stays up; it now uses a small pool that tests connections before use.
+- Demo samples skipped the daily model budget even when no recorded answers existed for them.
 - The policy service's dependency group lacked FastAPI, so its slim image would not have started.
 - A token test failed about once in 64 runs because its tampered signature was sometimes the original.
 

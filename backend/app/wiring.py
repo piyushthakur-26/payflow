@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
 
 from backend.agents.a2a_client import A2APolicyClient
 from backend.agents.context import RunContext
@@ -56,11 +58,22 @@ class Services:
         )  # fmt: skip
 
 
+def checkpoint_pool(dsn: str) -> AsyncConnectionPool[Any]:
+    """A small pool that tests each connection before handing it out. A single long-lived connection breaks when a
+    serverless Postgres (Neon) suspends its compute after a few idle minutes while the API instance stays up.
+    prepare_threshold=0: no server-side prepared statements, so a transaction-mode pooler in front is also fine.
+    """
+    return AsyncConnectionPool(
+        dsn, min_size=1, max_size=5, open=False, check=AsyncConnectionPool.check_connection,
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+    )  # fmt: skip
+
+
 @asynccontextmanager
 async def services(settings: Settings | None = None) -> AsyncIterator[Services]:
     settings = settings or get_settings()
     async with AsyncExitStack() as stack:
-        saver = await stack.enter_async_context(AsyncPostgresSaver.from_conn_string(settings.database_url))
+        saver = AsyncPostgresSaver(await stack.enter_async_context(checkpoint_pool(settings.database_url)))
         await saver.setup()  # creates or migrates LangGraph's own checkpoint tables; idempotent
         # The agents read the ERP only through MCP tools, here over an in-process session on the read-only role.
         erp = await stack.enter_async_context(mcp_erp(build_erp_server(sql_reader)))

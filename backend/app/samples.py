@@ -45,6 +45,12 @@ def sample_bytes(sample: Sample, root: Path | None = None) -> bytes:
     return ((root or get_settings().samples_dir) / sample.file).read_bytes()
 
 
+def samples_recorded(root: Path | None = None) -> bool:
+    """Whether recorded model answers exist for the samples (`--record`), so running one costs nothing."""
+    recordings = (root or get_settings().samples_dir) / "recordings"
+    return recordings.is_dir() and any(recordings.iterdir())
+
+
 class RecordedFirstLLM:
     """Recordings first, the live chain for anything not recorded."""
 
