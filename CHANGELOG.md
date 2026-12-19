@@ -44,5 +44,5 @@ The pipeline end to end, with durable human approval.
   current ERP data before any payment, and a kill-and-resume test.
 - Single-prompt baseline and the first evaluation runs.
 
-[Unreleased]: https://github.com/OWNER/payflow/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/payflow/releases/tag/v0.1.0
+[Unreleased]: https://github.com/piyushthakur-26/payflow/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/piyushthakur-26/payflow/releases/tag/v0.1.0
