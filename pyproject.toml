@@ -39,6 +39,7 @@ serve = [
 ]
 policy = [
     "a2a-sdk[http-server]>=1.4",
+    "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "langfuse>=3.0",
 ]

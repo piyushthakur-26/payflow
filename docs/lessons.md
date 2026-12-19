@@ -87,3 +87,14 @@ A running log of real problems found while building PayFlow, with the numbers th
 - **Next.js 16 prerenders a static shell.** Reading `usePathname()` in the navigation outside a Suspense boundary
   stopped the build for the dynamic invoice route. The links render without a highlight in the shell and the
   active state streams in.
+
+## Containers
+
+- **The slim policy image would not have started.** The policy service's dependency group was meant to be all it
+  needs, but nothing had ever installed it alone: FastAPI came in through the API's group. Installing only the
+  declared groups into an empty environment found it before any image was built.
+- **The keyless stack needs the labels.** With `LLM_PROVIDER=fake` the stand-in model answers from the dataset
+  labels. The first API image left them out, so every invoice in `docker compose` was held as unreadable. The image
+  now carries `evals/datasets/labels.jsonl` (330 KB).
+- **A one-in-64 flaky test.** The token test "tampered" a signature by setting its last character to `A`; when the
+  signature already ended in `A` the token was unchanged and valid. Tampering now always changes the character.

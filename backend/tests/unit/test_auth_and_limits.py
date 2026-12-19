@@ -32,8 +32,12 @@ def test_login_refuses_unknown_people_and_wrong_passwords(user: str, password: s
 def test_tampered_forged_and_expired_tokens_are_refused() -> None:
     _, token = login("asha", "demo", SETTINGS)
     payload, sig = token.split(".")
-    ravi = token.replace(payload, payload[:-2] + "xx")
-    for bad in (ravi, f"{payload}.{sig[:-1]}A", "garbage", ""):
+
+    def flip(text: str) -> str:
+        # always a different last character: a fixed replacement is a no-op when the text already ends with it
+        return text[:-1] + ("B" if text.endswith("A") else "A")
+
+    for bad in (f"{flip(payload)}.{sig}", f"{payload}.{flip(sig)}", "garbage", ""):
         with pytest.raises(AuthError):
             verify_token(bad, SETTINGS)
     other_key = Settings(_env_file=None, app_secret_key="z" * 32)

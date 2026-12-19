@@ -107,9 +107,9 @@ audit: ## Secret scan over the full git history (+ LOCAL_AUDIT from an untracked
 	@if [ -n "$(LOCAL_AUDIT)" ]; then $(LOCAL_AUDIT); fi
 
 docker-build: ## Build the API, policy and web images
-	docker build -f infra/Dockerfile.api -t payflow-api .
-	docker build -f infra/Dockerfile.policy -t payflow-policy .
-	docker build -f frontend/Dockerfile -t payflow-web frontend
+	docker build -f infra/docker/api.Dockerfile -t payflow-api .
+	docker build -f infra/docker/policy.Dockerfile -t payflow-policy .
+	docker build -f infra/docker/web.Dockerfile -t payflow-web frontend
 
 clean: ## Remove caches
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .hypothesis htmlcov .coverage

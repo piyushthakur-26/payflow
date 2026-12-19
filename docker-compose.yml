@@ -1,6 +1,17 @@
-# Local stack: Postgres, the API (migrates and seeds on start), the A2A policy service and the web app.
-#   docker compose up --build
-# Runs with no API keys (LLM_PROVIDER=fake) unless .env sets them.
+# Local stack: Postgres, a one-off migrate + seed step, the A2A policy service, the API and the web app.
+#   docker compose up --build        then open http://localhost:3000
+# Runs with no API keys (LLM_PROVIDER=fake). To use real models, put the keys in .env and set LLM_PROVIDER there:
+# values from .env are passed through, and the ones below (database, service URLs) win over them.
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql://payflow:payflow@db:5432/payflow
+  DATABASE_URL_READONLY: postgresql://payflow_reader:payflow_reader@db:5432/payflow
+  # The policy service advertises this URL in its agent card and the API's A2A client follows the card,
+  # so both sides must see the same value.
+  POLICY_AGENT_URL: http://policy:8001
+  ALLOWED_ORIGINS: http://localhost:3000
+  LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+
 services:
   db:
     image: postgres:17
@@ -15,5 +26,51 @@ services:
       interval: 3s
       retries: 20
 
+  # Applies migrations (which also create the read-only role) and loads the mock ERP once.
+  migrate:
+    build: { context: ., dockerfile: infra/docker/api.Dockerfile }
+    image: payflow-api
+    env_file: [{ path: .env, required: false }]
+    environment: *backend-env
+    command:
+      - sh
+      - -c
+      - alembic -c backend/db/alembic.ini upgrade head && python -m backend.db.seed --if-empty
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  policy:
+    build: { context: ., dockerfile: infra/docker/policy.Dockerfile }
+    image: payflow-policy
+    env_file: [{ path: .env, required: false }]
+    environment: *backend-env
+    ports: ["8001:8001"]
+
+  api:
+    # same image as migrate; the second build is a cache hit
+    build: { context: ., dockerfile: infra/docker/api.Dockerfile }
+    image: payflow-api
+    env_file: [{ path: .env, required: false }]
+    environment: *backend-env
+    ports: ["8000:8000"]
+    volumes: [uploads:/app/uploads]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      policy: { condition: service_healthy }
+
+  web:
+    build:
+      context: frontend
+      dockerfile: ../infra/docker/web.Dockerfile
+      args:
+        # baked into the browser bundle: the address the browser (not the container) uses for the API
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    image: payflow-web
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
 volumes:
   pgdata:
+  uploads:
