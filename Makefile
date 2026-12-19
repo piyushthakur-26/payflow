@@ -9,7 +9,7 @@ SEED ?= 7
 
 .DEFAULT_GOAL := help
 .PHONY: help setup db db-local migrate seed datagen dev api mcp policy web test test-unit cov lint fmt typecheck \
-        eval-smoke eval-full ablation e2e audit docker-build clean
+        eval-smoke eval-full ablation e2e screenshots audit docker-build clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -96,8 +96,11 @@ eval-full: ## All splits, agent + baseline, real models (needs API keys)
 ablation: ## Baseline -> full system ablation table on the test split
 	$(PY) -m evals.run --split test --ablation --llm live
 
-e2e: ## Playwright end-to-end tests (starts the API, policy service and web itself)
-	scripts/e2e.sh
+e2e: ## Playwright end-to-end tests (needs `make db seed`; starts the policy service, API and web itself)
+	cd frontend && npx playwright test
+
+screenshots: ## Refresh docs/screenshots from a running e2e stack
+	cd frontend && SCREENSHOTS=1 npx playwright test screenshots
 
 audit: ## Secret scan over the full git history (+ LOCAL_AUDIT from an untracked local.mk, if any)
 	gitleaks git --no-banner --redact .
