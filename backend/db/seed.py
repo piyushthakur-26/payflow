@@ -67,12 +67,25 @@ def load(engine: Engine, world: World) -> dict[str, int]:
     return {name: len(data) for name, data in rows.items()}
 
 
+def is_empty(engine: Engine) -> bool:
+    with engine.connect() as conn:
+        return conn.execute(text("select not exists (select 1 from vendors)")).scalar_one() is True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--reset", action="store_true")
+    parser.add_argument(
+        "--if-empty",
+        action="store_true",
+        help="do nothing if vendors exist (container start-up, keeps demo data)",
+    )
     args = parser.parse_args()
     engine = sync_engine()
+    if args.if_empty and not is_empty(engine):
+        print("seed skipped: the ERP tables already have data")
+        return
     if args.reset:
         reset(engine)
     counts = load(engine, build_world(args.seed))
