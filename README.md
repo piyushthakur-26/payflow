@@ -3,6 +3,7 @@
 **Accounts-payable agents for Indian companies that approve only what is provably correct and hold the rest, with
 a reason.**
 
+[![CI](https://github.com/piyushthakur-26/payflow/actions/workflows/ci.yml/badge.svg)](https://github.com/piyushthakur-26/payflow/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
