@@ -114,6 +114,12 @@ class FakeLLM:
         out["confidence"] = truth["confidence"]
         return json.dumps(out)
 
+    def _ask_plan(self, prompt: RenderedPrompt) -> str:
+        return str(prompt.variables["fallback_plan"])  # the keyword planner's answer, passed by the caller
+
+    def _ask_answer(self, prompt: RenderedPrompt) -> str:
+        return str(prompt.variables["fallback_answer"])
+
     def _judge_explanation(self, prompt: RenderedPrompt) -> str:
         """A strict, literal grader for offline runs: each reason's detail must appear in the explanation."""
         explanation = str(prompt.variables.get("explanation", "")).lower()
@@ -143,18 +149,3 @@ class FakeLLM:
 
     def _baseline_decide(self, prompt: RenderedPrompt) -> str:
         return json.dumps({"decision": "APPROVE", "reason_codes": [], "explanation": "offline placeholder"})
-
-    def _ask_plan(self, prompt: RenderedPrompt) -> str:
-        question = str(prompt.variables.get("question", "")).lower()
-        if "why" in question:
-            words = [w.strip("?.,") for w in question.split()]
-            ref = next((w.upper() for w in words if any(ch.isdigit() for ch in w)), None)
-            return json.dumps({"tool": "explain_invoice", "args": {"reference": ref}})
-        if "vendor" in question:
-            return json.dumps({"tool": "vendor_exceptions", "args": {}})
-        if "held" in question or "hold" in question or "pending" in question:
-            return json.dumps({"tool": "list_invoices", "args": {"status": "awaiting_approval"}})
-        return json.dumps({"tool": "summary", "args": {}})
-
-    def _ask_answer(self, prompt: RenderedPrompt) -> str:
-        return str(prompt.variables.get("fallback_answer", "Here is what I found."))

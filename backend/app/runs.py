@@ -7,15 +7,27 @@ does not rely on the API for the two-approver rule.
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
 
 from backend.agents.approval import ApprovalAction
-from backend.agents.coordinator import ACTIVE_STATUSES, pending_approval, resume_invoice, run_invoice
+from backend.agents.context import RunContext
+from backend.agents.coordinator import (
+    ACTIVE_STATUSES,
+    pending_approval,
+    resume_invoice,
+    run_config,
+    run_invoice,
+    stream_invoice,
+)
 from backend.app.budget import check_daily_budget, record_usage
+from backend.app.samples import load_samples, sample_bytes
 from backend.app.storage import FileStorage
 from backend.app.wiring import Services
 from backend.db import runs as run_db
@@ -36,6 +48,15 @@ class SameApprover(RuntimeError):
 
 class InvalidAction(ValueError):
     pass
+
+
+class SampleNotFound(LookupError):
+    pass
+
+
+log = logging.getLogger(__name__)
+# Runs being processed in the background; kept so the event loop does not garbage-collect them mid-run.
+_RUNNING: set[asyncio.Task[None]] = set()
 
 
 @dataclass(frozen=True)
@@ -78,20 +99,75 @@ class RunService:
         return {"run_id": run_id, "file_uri": up.uri, "file_name": up.file_name, "source": source,
                 "mime_type": up.mime_type}  # fmt: skip
 
+    async def create_sample(self, sample_id: str) -> dict[str, Any]:
+        sample = load_samples().get(sample_id)
+        if sample is None:
+            raise SampleNotFound(sample_id)
+        return await self.create(sample_bytes(sample), sample.file, source="sample", sample_id=sample_id)
+
     async def check_budget(self) -> None:
         """Raises `DailyBudgetExceeded` (with a message for the user) once today's model spend reaches the cap."""
         await check_daily_budget(self.svc.settings.daily_llm_budget_inr)
 
+    def _context(self, source: str | None, actor: str = "payflow") -> RunContext:
+        return self.svc.context(actor, sample=source == "sample")
+
+    async def stream(self, state: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
+        """The run's timeline as it happens, ending with a `result` event.
+
+        The graph runs in its own task: if the client goes away mid-run (closed tab, dropped connection) the
+        invoice is still processed to the end and recorded; the client can read the result later.
+        """
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+        ctx = self._context(state.get("source"))
+
+        async def work() -> None:
+            try:
+                async for event in stream_invoice(self.svc.graph, state, ctx):
+                    await queue.put(event)
+            finally:
+                await record_usage(state["run_id"], ctx.meter.calls)
+                await queue.put(None)
+
+        task = asyncio.create_task(work(), name=f"run-{state['run_id']}")
+        _RUNNING.add(task)
+        task.add_done_callback(_RUNNING.discard)
+        while (event := await queue.get()) is not None:
+            yield event
+
     async def run(self, state: dict[str, Any]) -> dict[str, Any]:
-        ctx = self.svc.context()
-        try:
-            return await run_invoice(self.svc.graph, state, ctx)
-        finally:
-            await record_usage(state["run_id"], ctx.meter.calls)
+        result: dict[str, Any] = {}
+        async for event in self.stream(state):
+            if event["type"] == "result":
+                result = event["state"]
+        return result
 
     async def start(self, data: bytes, file_name: str, **kw: Any) -> dict[str, Any]:
         await self.check_budget()
         return await self.run(await self.create(data, file_name, **kw))
+
+    async def recover(self, stale_after_s: float = 120) -> dict[str, int]:
+        """On startup: finish runs a restart cut off mid-processing (from their last checkpoint, or from the
+        start if they had none) and count the runs waiting for a person. Waiting runs need nothing: they resume
+        when someone acts.
+        """
+        stale = await run_db.stale_processing(stale_after_s)
+        for row in stale:
+            ctx = self._context(row.source)
+            config = run_config(row.run_id, ctx)
+            snapshot = await self.svc.graph.aget_state(config)
+            try:
+                if snapshot.next:
+                    await self.svc.graph.ainvoke(None, config, context=ctx)
+                    await self.svc.sink.audit(row.run_id, ctx.actor, "recovered", {"from": "checkpoint"})
+                else:
+                    state = {"run_id": row.run_id, "file_uri": row.file_uri, "file_name": row.file_name,
+                             "source": row.source, "mime_type": row.mime_type}  # fmt: skip
+                    await run_invoice(self.svc.graph, state, ctx)
+                    await self.svc.sink.audit(row.run_id, ctx.actor, "recovered", {"from": "start"})
+            except Exception:
+                log.exception("recovery failed", extra={"run_id": row.run_id})
+        return {"recovered": len(stale), "waiting": await run_db.count_waiting()}
 
     async def act(self, run_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -101,7 +177,7 @@ class RunService:
         row = await run_db.get_run(run_id)
         if row is None:
             raise RunNotFound(run_id)
-        ctx = self.svc.context(actor=action.approver)
+        ctx = self._context(row.source, actor=action.approver)
         waiting = await pending_approval(self.svc.graph, run_id, ctx)
         if row.status not in ACTIVE_STATUSES or waiting is None:
             raise NotAwaitingApproval(f"run {run_id} is {row.status}")
@@ -117,5 +193,6 @@ __all__ = [
     "RunNotFound",
     "RunService",
     "SameApprover",
+    "SampleNotFound",
     "UploadRejected",
 ]

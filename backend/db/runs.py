@@ -10,7 +10,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 
 from backend.db import models as m
 from backend.db.engine import session
@@ -99,7 +99,12 @@ class SqlInFlight:
             same.append(m.RunRow.vendor_id == vendor_id)
         if not same:
             return []
-        q = select(m.RunRow).where(m.RunRow.run_id != run_id, m.RunRow.status.in_(self.ACTIVE), or_(*same))
+        q = select(m.RunRow).where(
+            m.RunRow.run_id != run_id,
+            m.RunRow.status.in_(self.ACTIVE),
+            m.RunRow.source != "sample",
+            or_(*same),
+        )
         async with session() as s:
             rows = (await s.execute(q.order_by(m.RunRow.created_at.desc()).limit(200))).scalars().all()
         return [
@@ -137,3 +142,20 @@ async def approvals_for(run_id: str) -> list[m.ApprovalRow]:
     async with session() as s:
         q = select(m.ApprovalRow).where(m.ApprovalRow.run_id == run_id).order_by(m.ApprovalRow.id)
         return list((await s.execute(q)).scalars())
+
+
+async def stale_processing(older_than_s: float) -> list[m.RunRow]:
+    cutoff = dt.datetime.now(dt.UTC) - dt.timedelta(seconds=older_than_s)
+    async with session() as s:
+        q = select(m.RunRow).where(m.RunRow.status == "processing", m.RunRow.updated_at < cutoff)
+        return list((await s.execute(q.order_by(m.RunRow.created_at))).scalars())
+
+
+async def count_waiting() -> int:
+    async with session() as s:
+        q = (
+            select(func.count())
+            .select_from(m.RunRow)
+            .where(m.RunRow.status.in_(("awaiting_approval", "info_requested")))
+        )
+        return int((await s.execute(q)).scalar_one())

@@ -17,8 +17,9 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from backend.agents.a2a_client import A2APolicyClient
 from backend.agents.context import RunContext
 from backend.agents.coordinator import build_graph
+from backend.app.samples import RecordedFirstLLM
 from backend.app.settings import Settings, get_settings
-from backend.app.storage import FileStorage, LocalFiles
+from backend.app.storage import FileStorage, build_storage
 from backend.db.ledger import SqlLedger
 from backend.db.runs import SqlInFlight, SqlSink
 from backend.llm.base import LLMProvider
@@ -38,16 +39,19 @@ class Services:
     llm: LLMProvider
     files: FileStorage
     policy_client: A2APolicyClient | None
+    sample_llm: LLMProvider | None = None
     policy: PolicyConfig = field(default_factory=load_policy)
     rates: GstRateTable = field(default_factory=load_gst_rates)
     sink: SqlSink = field(default_factory=SqlSink)
     ledger: SqlLedger = field(default_factory=SqlLedger)
     in_flight: SqlInFlight = field(default_factory=SqlInFlight)
 
-    def context(self, actor: str = "payflow") -> RunContext:
+    def context(self, actor: str = "payflow", *, sample: bool = False) -> RunContext:
+        """A fresh context per invocation. Demo samples are never posted and never seen as in flight."""
         return RunContext(
-            llm=self.llm, erp=self.erp, files=self.files, sink=self.sink, ledger=self.ledger,
-            policy_client=self.policy_client, policy=self.policy, rates=self.rates, in_flight=self.in_flight,
+            llm=(self.sample_llm or self.llm) if sample else self.llm, erp=self.erp, files=self.files,
+            sink=self.sink, ledger=None if sample else self.ledger, policy_client=self.policy_client,
+            policy=self.policy, rates=self.rates, in_flight=None if sample else self.in_flight,
             meter=UsageMeter(self.policy.runtime.run_token_budget), actor=actor,
         )  # fmt: skip
 
@@ -66,7 +70,8 @@ async def services(settings: Settings | None = None) -> AsyncIterator[Services]:
                 settings.policy_agent_url, settings.a2a_shared_token, settings.policy_agent_timeout_s
             )
             stack.push_async_callback(policy_client.aclose)
+        llm = build_llm(settings)
         yield Services(
-            settings=settings, graph=build_graph(saver), erp=erp, llm=build_llm(settings),
-            files=LocalFiles(settings.upload_dir), policy_client=policy_client,
+            settings=settings, graph=build_graph(saver), erp=erp, llm=llm, files=build_storage(settings),
+            policy_client=policy_client, sample_llm=RecordedFirstLLM(settings.samples_dir / "recordings", llm),
         )  # fmt: skip

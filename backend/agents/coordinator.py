@@ -14,6 +14,7 @@ straight to the decision, which holds with the reason already recorded. Agents s
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
@@ -105,20 +106,38 @@ def run_config(run_id: str, ctx: RunContext) -> dict[str, Any]:
     return {"configurable": {"thread_id": run_id}, "recursion_limit": ctx.policy.runtime.recursion_limit}
 
 
-async def run_invoice(graph: Any, state: dict[str, Any], ctx: RunContext) -> dict[str, Any]:
-    """Run the graph for one invoice. Anything that escapes the nodes (the step limit, a checkpointer failure)
-    still ends in a recorded HOLD, never in an exception that leaves the invoice without a decision.
+async def stream_invoice(
+    graph: Any, state: dict[str, Any], ctx: RunContext, *, resume: Command[Any] | None = None
+) -> AsyncIterator[dict[str, Any]]:
+    """Run (or resume) one invoice, yielding the timeline as it happens: `{"type": "step", ...}` events from the
+    agents, then one `{"type": "result", "state": ...}`.
+
+    Anything that escapes the nodes (the step limit, a checkpointer failure) still ends in a recorded HOLD, never in
+    an exception that leaves the invoice without a decision.
     """
     run_id = state["run_id"]
+    final: dict[str, Any] = dict(state)
     try:
-        out: dict[str, Any] = await graph.ainvoke(state, run_config(run_id, ctx), context=ctx)
-        return out
+        payload: Any = resume if resume is not None else state
+        # subgraphs=True: the extraction and reconciliation agents' steps are part of the timeline too.
+        async for namespace, mode, chunk in graph.astream(
+            payload, run_config(run_id, ctx), context=ctx, stream_mode=["custom", "values"], subgraphs=True
+        ):
+            if mode == "custom":
+                yield chunk
+            elif not namespace:  # the coordinator's own state, not a sub-graph's
+                final = chunk
+        snapshot = await graph.aget_state(run_config(run_id, ctx))
+        if any(task.interrupts for task in snapshot.tasks):
+            final = {**final, "__interrupt__": [i.value for t in snapshot.tasks for i in t.interrupts]}
     except Exception as err:
+        if resume is not None:
+            raise
         log.exception("run failed", extra={"run_id": run_id})
         finding = Finding.of(
             ReasonCode.INTERNAL_ERROR, f"The run stopped: {type(err).__name__}.", "coordinator"
         )
-        failed = {
+        final = {
             **state,
             "decision": {"decision": "HOLD", "reason_codes": [ReasonCode.INTERNAL_ERROR.value],
                          "required_approvers": 1, "findings": [finding.model_dump(mode="json")]},
@@ -127,8 +146,17 @@ async def run_invoice(graph: Any, state: dict[str, Any], ctx: RunContext) -> dic
         await ctx.sink.audit(
             run_id, ctx.actor, "decision", {"decision": "HOLD", "reasons": ["INTERNAL_ERROR"]}
         )
-        await ctx.sink.save_result(run_id, failed)
-        return failed
+        await ctx.sink.save_result(run_id, final)
+    yield {"type": "result", "state": final}
+
+
+async def run_invoice(graph: Any, state: dict[str, Any], ctx: RunContext) -> dict[str, Any]:
+    """`stream_invoice` without the timeline: the final state."""
+    final: dict[str, Any] = {}
+    async for event in stream_invoice(graph, state, ctx):
+        if event["type"] == "result":
+            final = event["state"]
+    return final
 
 
 class ResumeFailed(RuntimeError):

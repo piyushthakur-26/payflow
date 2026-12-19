@@ -1,0 +1,99 @@
+"""Demo sample invoices (`backend/samples/`): six scenarios a visitor can run with one click.
+
+Samples behave like uploads with two differences, both so every visitor sees the same outcome:
+- they are never posted to the ledger or counted as in flight, so the clean sample does not become a duplicate of
+  the previous visitor's clean sample;
+- model calls are answered from recordings (`backend/samples/recordings/`) when one exists, so samples cost nothing
+  and keep working after the daily model budget is spent. Anything not recorded goes to the live model.
+
+    python -m backend.app.samples --record   # refresh the recordings (live model, or the local eval cache)
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel
+
+from backend.app.settings import get_settings
+from backend.llm.base import LLMError, LLMProvider, LLMResponse, RenderedPrompt
+from backend.llm.cache import CachingLLM, ReplayLLM
+
+
+class Sample(BaseModel):
+    id: str
+    title: str
+    description: str
+    file: str
+    invoice_id: str
+    expected_decision: str
+
+
+@lru_cache
+def load_samples(root: Path | None = None) -> dict[str, Sample]:
+    root = root or get_settings().samples_dir
+    manifest = json.loads((root / "samples.json").read_text(encoding="utf-8"))
+    return {s["id"]: Sample.model_validate(s) for s in manifest}
+
+
+def sample_bytes(sample: Sample, root: Path | None = None) -> bytes:
+    return ((root or get_settings().samples_dir) / sample.file).read_bytes()
+
+
+class RecordedFirstLLM:
+    """Recordings first, the live chain for anything not recorded."""
+
+    def __init__(self, recordings: Path, live: LLMProvider) -> None:
+        self.replay = ReplayLLM(recordings)
+        self.live = live
+        self.name = live.name
+
+    @property
+    def model(self) -> str:
+        return self.live.model
+
+    async def complete(
+        self, prompt: RenderedPrompt, *, json_schema: dict[str, Any] | None = None
+    ) -> LLMResponse:
+        try:
+            return await self.replay.complete(prompt, json_schema=json_schema)
+        except LLMError:
+            return await self.live.complete(prompt, json_schema=json_schema)
+
+
+async def record() -> None:
+    """Run every sample through the agents with recording on, explanations included."""
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from backend.agents.context import MemoryFiles, MemorySink, RunContext
+    from backend.agents.coordinator import build_graph, run_invoice
+    from backend.datagen.world import build_world
+    from backend.llm.factory import build_llm
+    from backend.mcp_erp.erp import WorldErp
+
+    settings = get_settings()
+    out = settings.samples_dir / "recordings"
+    llm = CachingLLM(build_llm(settings), settings.llm_cache_dir, record_dir=out)
+    graph, erp = build_graph(InMemorySaver()), WorldErp(build_world(7))
+    for sample in load_samples().values():
+        files = MemoryFiles()
+        uri = files.put(sample.file, sample_bytes(sample))
+        ctx = RunContext(llm=llm, erp=erp, files=files, sink=MemorySink())
+        state = await run_invoice(graph, {"run_id": f"sample-{sample.id}", "file_uri": uri, "file_name": sample.file,
+                                          "source": "sample", "mime_type": ""}, ctx)  # fmt: skip
+        print(f"{sample.id:<12} {state['decision']['decision']:<8} (expected {sample.expected_decision})")
+    print(f"{len(list(out.glob('*.json')))} recordings in {out}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--record", action="store_true")
+    if parser.parse_args().record:
+        asyncio.run(record())

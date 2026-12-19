@@ -47,3 +47,7 @@ async def rate_limited(request: Request, exc: Exception) -> JSONResponse:
             "message": f"Too many requests from your address ({detail}). Please wait a little and try again.",
         },
     )
+
+
+# One limiter for the app; routes decorate with it and main.py installs it.
+LIMITER = build_limiter()
