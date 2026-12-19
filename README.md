@@ -227,6 +227,10 @@ not in code.
 **MCP.** The read-only ERP is also an MCP server any client can use: run `make mcp` (or use `/mcp` on the API) and
 connect with a bearer token. Setup and a client config are in [docs/mcp.md](docs/mcp.md).
 
+**Deploying.** The demo runs on free tiers: Cloud Run for the API and the policy service, Neon for Postgres,
+Vercel for the web app. `infra/gcp/` has the setup and deploy scripts, and pushing a `v*` tag runs CI, deploys and
+smoke-tests the live API. Step by step in [docs/deployment.md](docs/deployment.md).
+
 ## Tech stack
 
 | Layer | Choice |
@@ -259,7 +263,7 @@ policy_agent/   the A2A policy and fraud service
 evals/          dataset labels, metrics, runner, judge, recorded responses, results
 frontend/       Next.js app and Playwright tests
 infra/          Dockerfiles, smoke test, deployment scripts
-docs/           ADRs, API, evals, guardrails, observability, lessons
+docs/           ADRs, API, deployment, evals, guardrails, observability, lessons
 ```
 
 ## Limitations
