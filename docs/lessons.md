@@ -74,3 +74,16 @@ A running log of real problems found while building PayFlow, with the numbers th
 - **In-flight duplicates were only checked in evals.** The policy agent compared against runs still waiting for
   approval, but nothing in the service supplied them, so the same file uploaded twice could be approved twice
   while both waited. The coordinator now reads active runs from Postgres for every policy check and re-check.
+
+## Frontend
+
+- **The A2A client follows the agent card, not the URL it was given.** The e2e suite started the policy service on
+  a spare port and pointed the API at it, but the service still advertised `POLICY_AGENT_URL` from `.env` in its
+  agent card, and the client sent every check there. With nothing listening, every invoice was held as
+  "policy service unavailable": safe, but wrong. The test stack now sets the same URL on both sides.
+- **Samples never reach the ledger, by design.** Approving a sample ends in "approved", not "payment scheduled",
+  because sample runs get no ledger so the demo can be replayed. The first version of the UI promised a scheduled
+  payment; it now says why nothing was posted.
+- **Next.js 16 prerenders a static shell.** Reading `usePathname()` in the navigation outside a Suspense boundary
+  stopped the build for the dynamic invoice route. The links render without a highlight in the shell and the
+  active state streams in.

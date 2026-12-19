@@ -141,7 +141,7 @@ class FakeLLM:
                 "All checks passed: the invoice matches the purchase order and goods receipt, GST is correct and "
                 "no fraud signals were found, so it was approved automatically."
             )
-        lines = "; ".join(r["message"] for r in reasons[:4])
+        lines = "; ".join(r["message"].rstrip(".") for r in reasons[:4])  # messages end in "." already
         verb = {"REJECT": "was rejected", "HOLD": "is on hold for a human approver"}.get(
             decision, "was reviewed"
         )
