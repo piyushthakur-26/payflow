@@ -218,7 +218,7 @@ To use real models, put `GEMINI_API_KEY` and/or `GROQ_API_KEY` in `.env` and set
 | `make lint` | ruff, formatting, mypy (strict) |
 | `make eval-smoke` | The CI gate: 20 invoices on recorded model answers |
 | `make e2e` | Playwright against a real API, policy service and web app |
-| `make datagen` | Regenerate the 280 invoices and labels (deterministic) |
+| `make datagen` | Regenerate the 280 invoices and labels (text PDFs are byte-identical on any machine) |
 
 **Configuration.** Everything is read from the environment; [.env.example](.env.example) lists every variable.
 Business numbers (tolerances, approval limits, GST rates) live in

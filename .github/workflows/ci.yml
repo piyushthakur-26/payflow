@@ -44,6 +44,9 @@ jobs:
         run: uv run mypy
       - name: Tests
         run: uv run pytest
+      - name: Smoke invoices
+        # The datasets are generated, not committed (pinned scans excepted, see backend/datagen).
+        run: uv run python -m backend.datagen --only-smoke
       - name: Smoke eval gate
         # 20 invoices on recorded model responses (evals/recordings): fails on any unsafe approval or an accuracy
         # drop of more than 3 points against evals/results/gate_reference.json.

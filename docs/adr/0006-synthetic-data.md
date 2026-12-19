@@ -17,9 +17,11 @@ tolerance, exact and re-numbered duplicates, bank change, wrong tax type, wrong 
 instructions, unreadable scan, and others). The scenario also writes the label: decision, reason codes and the true
 printed fields.
 
-The same seed always produces the same bytes: PDF timestamps are fixed, so recorded model responses (keyed by file
-hash) stay valid. The ERP seed for the database is built from the same world at runtime, so nothing generated is
-committed except the labels.
+The same seed produces the same text PDFs, byte for byte, on any machine: PDF timestamps are fixed, so recorded
+model responses (keyed by file hash) stay valid. Scans are the exception. They are rasterised with pdfium, whose
+output differs between macOS and Linux (font substitution, floating point), so the three scans in the CI smoke split
+are committed under `evals/datasets/pinned/` and the generator reuses them. The ERP seed for the database is built
+from the same world at runtime, so nothing else generated is committed except the labels.
 
 ## Consequences
 - Evaluations are reproducible and need no private data; anyone can regenerate the dataset with `make datagen`.

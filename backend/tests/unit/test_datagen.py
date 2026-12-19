@@ -45,8 +45,12 @@ def test_committed_labels_match_the_generator(world: World) -> None:
     by_id = {s.invoice_id: s for s in world.invoices}
     for lab in labels[:: len(labels) // 6]:
         spec = by_id[lab["invoice_id"]]
-        assert hashlib.sha256(render(spec)).hexdigest() == lab["sha256"]
         assert lab["expected_decision"] == spec.expected_decision.value
+    # Text PDFs are byte-identical on any machine. Scans are not: pdfium's rasterising differs by OS and CPU, which
+    # is why the scans the CI gate replays are pinned (evals/datasets/pinned/).
+    text = [lab for lab in labels if by_id[lab["invoice_id"]].scan == "none"]
+    for lab in text[:: len(text) // 6]:
+        assert hashlib.sha256(render(by_id[lab["invoice_id"]])).hexdigest() == lab["sha256"]
 
 
 def test_split_sizes_and_mix(world: World) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import uuid
 from functools import lru_cache
@@ -15,7 +16,7 @@ from backend.agents.coordinator import build_graph, run_invoice
 from backend.datagen.render import render
 from backend.datagen.world import InvoiceSpec, World, build_world
 from backend.llm.base import LLMProvider
-from backend.llm.fake import FakeLLM
+from backend.llm.fake import FakeLLM, remember_label
 from backend.mcp_erp.client import mcp_erp
 from backend.mcp_erp.erp import ErpReader, WorldErp
 from backend.mcp_erp.server import build_erp_server, fixed_reader
@@ -41,6 +42,15 @@ def spec(scenario: str, *, split: str = "dev", scan: str = "none", nth: int = 0)
     return found[nth]
 
 
+def render_known(s: InvoiceSpec) -> bytes:
+    """Render an invoice and tell the fake model its label. Text PDFs are byte-identical everywhere; scans are not
+    (pdfium rasterises differently on another OS or CPU), so their hash may not be the one in labels.jsonl.
+    """
+    data = render(s)
+    remember_label(hashlib.sha256(data).hexdigest(), labels()[s.invoice_id])
+    return data
+
+
 def make_context(
     llm: LLMProvider | None = None, checks: CheckFlags | None = None, erp: ErpReader | None = None, **kw: Any
 ) -> RunContext:
@@ -58,7 +68,7 @@ async def run_spec(
     """
     ctx = ctx or make_context()
     assert isinstance(ctx.files, MemoryFiles)
-    uri = ctx.files.put(s.file_name, render(s))
+    uri = ctx.files.put(s.file_name, render_known(s))
     run_id = str(uuid.uuid4())
     graph = graph or build_graph(InMemorySaver())
     state = {"run_id": run_id, "file_uri": uri, "file_name": s.file_name, "source": "eval", "mime_type": ""}

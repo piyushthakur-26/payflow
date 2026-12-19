@@ -29,6 +29,8 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
+      - name: Generate the invoices
+        run: uv run python -m backend.datagen
       - name: Agents
         run: uv run python -m evals.run --split "${{ inputs.split }}" --pipeline agent --llm live --concurrency 2 --quiet
       - name: Baseline
