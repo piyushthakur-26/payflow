@@ -23,6 +23,8 @@ jobs:
   deploy:
     name: Cloud Run
     needs: ci
+    # Skipped until infra/gcp/bootstrap.sh has run and the repository variables are set.
+    if: vars.GCP_PROJECT_ID != ''
     runs-on: ubuntu-latest
     environment: production
     permissions:
