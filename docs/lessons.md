@@ -98,3 +98,14 @@ A running log of real problems found while building PayFlow, with the numbers th
   now carries `evals/datasets/labels.jsonl` (330 KB).
 - **A one-in-64 flaky test.** The token test "tampered" a signature by setting its last character to `A`; when the
   signature already ended in `A` the token was unchanged and valid. Tampering now always changes the character.
+
+## First CI run on GitHub
+
+- **Scans are not portable.** Every test passed on macOS and three failed on the first Linux run: all 43 scanned
+  invoices had different bytes, so the oracle model (which finds labels by file hash) knew none of them. The 237
+  text PDFs matched exactly. Scans are rasterised by pdfium, which substitutes fonts from the OS and runs on a
+  different CPU, so bit-identical images across machines are not a reasonable goal. Tests now register the label of
+  any file they render, the generator test compares bytes for text PDFs only, and the three scans the CI gate
+  replays are committed as pinned files.
+- **The CI gate had no invoices.** The generated datasets are git-ignored and CI never generated them; locally the
+  files were always there. CI now renders the 20 smoke invoices before the gate.

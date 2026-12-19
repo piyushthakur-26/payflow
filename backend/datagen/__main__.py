@@ -18,6 +18,9 @@ from backend.datagen.world import InvoiceSpec, World, build_world
 ROOT = Path(__file__).resolve().parents[2]
 DATASETS = ROOT / "evals" / "datasets"
 SAMPLES = ROOT / "backend" / "samples"
+# Committed copies of the scans in the CI smoke split. Rasterising differs between machines, and the gate replays
+# model answers recorded against these exact bytes.
+PINNED = DATASETS / "pinned"
 
 # Scenario shown on the landing page -> which generated invoice demonstrates it.
 DEMO_SAMPLES = {
@@ -70,6 +73,11 @@ def pick_demo(world: World) -> dict[str, InvoiceSpec]:
     return picked
 
 
+def file_bytes(spec: InvoiceSpec) -> bytes:
+    pinned = PINNED / spec.split / spec.file_name
+    return pinned.read_bytes() if pinned.is_file() else render(spec)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=7)
@@ -84,7 +92,7 @@ def main() -> None:
     for spec in world.invoices:
         out = DATASETS / "pdfs" / spec.split / spec.file_name
         wanted = (args.split in ("all", spec.split)) and (spec.smoke or not args.only_smoke)
-        data = render(spec) if wanted or not out.exists() else out.read_bytes()
+        data = file_bytes(spec) if wanted or not out.exists() else out.read_bytes()
         if wanted:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_bytes(data)

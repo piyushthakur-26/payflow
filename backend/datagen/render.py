@@ -1,7 +1,9 @@
 """Render an `InvoiceSpec` as a PDF (or a scanned-looking image) in one of six layouts.
 
-Five layouts are used for development; `ledger` is held back for the unseen-layout split. Output is byte-for-byte
-deterministic (reportlab `invariant=1`, seeded noise) so recorded model responses stay valid across regenerations.
+Five layouts are used for development; `ledger` is held back for the unseen-layout split. Text PDFs are byte-for-byte
+deterministic (reportlab `invariant=1`) so recorded model responses stay valid across regenerations. Scans use seeded
+noise but are rasterised by pdfium, which renders slightly differently on another OS or CPU, so a scan's bytes are
+only stable on one machine.
 """
 
 from __future__ import annotations

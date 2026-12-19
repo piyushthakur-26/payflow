@@ -40,6 +40,19 @@ def _labels_by_hash() -> dict[str, dict[str, Any]]:
     return out
 
 
+# Labels for files rendered in this process. Scans are rasterised by pdfium, whose output differs between machines
+# (font substitution, floating point), so a scan rendered here can have a different hash from labels.jsonl.
+_RENDERED: dict[str, dict[str, Any]] = {}
+
+
+def remember_label(sha256: str, label: dict[str, Any]) -> None:
+    _RENDERED[sha256] = label
+
+
+def _label(sha256: str) -> dict[str, Any] | None:
+    return _labels_by_hash().get(sha256) or _RENDERED.get(sha256)
+
+
 class FakeLLM:
     name = "fake"
 
@@ -89,7 +102,7 @@ class FakeLLM:
 
     # ------------------------------------------------------------------ prompt contracts
     def _truth(self, prompt: RenderedPrompt) -> dict[str, Any] | None:
-        label = next((_labels_by_hash().get(a.sha256) for a in prompt.attachments), None)
+        label = next((_label(a.sha256) for a in prompt.attachments), None)
         if label is None:
             return None
         truth = dict(label["truth"])
