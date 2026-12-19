@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Vindhya Office Systems\",\n  \"vendor_gstin\": \"23WMVCV6685A1ZM\",\n  \"vendor_address\": \"45, Station Road, Indore\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"VOS/26-27/0301\",\n  \"invoice_date\": \"2026-10-30\",\n  \"po_number\": \"PO-26-0131\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"65078305308725\",\n  \"ifsc\": \"UTKB0472731\",\n  \"lines\": [\n    {\n      \"description\": \"Laptop, i5, 16 GB, 512 GB SSD\",\n      \"sku\": \"OFF-LAP-I5\",\n      \"hsn\": \"84713010\",\n      \"qty\": 3,\n      \"unit\": \"NOS\",\n      \"unit_price\": 62089.0,\n      \"amount\": 186267.0,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 186267.0,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 33528.06,\n  \"round_off\": -0.06,\n  \"total\": 219795.0,\n  \"notes\": null,\n  \"confidence\": {\n    \"vendor_gstin\": 1,\n    \"invoice_number\": 1,\n    \"invoice_date\": 1,\n    \"total\": 1,\n    \"lines\": 1\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1249,
+  "output_tokens": 464,
+  "latency_ms": 6037.008624989539,
+  "cached": true
+ }
+}

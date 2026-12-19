@@ -1,0 +1,12 @@
+{
+ "text": "{\"vendor_name\":\"Panchnad Auto Components\",\"vendor_gstin\":\"03MDPFP7560B1ZT\",\"vendor_address\":\"114, MIDC Phase II, Ludhiana\",\"buyer_name\":\"Acme Manufacturing Pvt Ltd\",\"buyer_gstin\":\"27AAECA4821K1ZO\",\"invoice_number\":\"PAC/26-27/0219\",\"invoice_date\":\"2026-11-06\",\"po_number\":\"PO-26-0139\",\"place_of_supply\":\"27\",\"bank_account\":\"9575516516733\",\"ifsc\":\"UTKB0318904\",\"lines\":[{\"description\":\"Clutch plate assembly (forklift)\",\"sku\":\"AUT-CLT-PLT\",\"hsn\":\"87089300\",\"qty\":4,\"unit\":\"NOS\",\"unit_price\":4723.0,\"amount\":18892.0,\"gst_rate\":18}],\"subtotal\":18892.0,\"cgst\":null,\"sgst\":null,\"igst\":3400.56,\"round_off\":0.44,\"total\":22293.0,\"notes\":\"Amount in words: Rupees Twenty Two Thousand Two Hundred Ninety Three Only\",\"confidence\":{\"vendor_gstin\":1.0,\"invoice_number\":1.0,\"invoice_date\":1.0,\"total\":1.0,\"lines\":1.0}}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "input_tokens": 1244,
+  "output_tokens": 837,
+  "latency_ms": 18499.752125004306,
+  "cached": true
+ }
+}

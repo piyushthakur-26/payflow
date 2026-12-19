@@ -1,0 +1,12 @@
+{
+ "text": "{\"vendor_name\":\"Mahi Engineering Works\",\"vendor_gstin\":\"24OPPFM6109C1Z8\",\"vendor_address\":\"89, Sector 8, Vadodara\",\"buyer_name\":\"Acme Manufacturing Pvt Ltd\",\"buyer_gstin\":\"27AAECA4821K1ZO\",\"invoice_number\":\"MEW-287\",\"invoice_date\":\"2026-11-27\",\"po_number\":\"PO-26-0149\",\"place_of_supply\":\"27\",\"bank_account\":\"14480169486938\",\"ifsc\":\"SMVB0886090\",\"lines\":[{\"description\":\"Cast iron gate valve 50 mm\",\"sku\":\"VLV-GATE-50\",\"hsn\":\"84818030\",\"qty\":17,\"unit\":\"NOS\",\"unit_price\":2228.00,\"amount\":37876.00,\"gst_rate\":18}],\"subtotal\":37876.00,\"cgst\":null,\"sgst\":null,\"igst\":6817.68,\"round_off\":0.32,\"total\":44694.00,\"notes\":\"Amount in words: Rupees Forty Four Thousand Six Hundred Ninety Four Only Taxable Value 37,876.00\",\"confidence\":{\"vendor_gstin\":1.0,\"invoice_number\":1.0,\"invoice_date\":1.0,\"total\":1.0,\"lines\":1.0}}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "input_tokens": 1871,
+  "output_tokens": 1082,
+  "latency_ms": 2715.5541249085218,
+  "cached": true
+ }
+}

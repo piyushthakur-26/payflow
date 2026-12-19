@@ -1,0 +1,12 @@
+{
+ "text": "{\"vendor_name\":\"Panchnad Auto Components\",\"vendor_gstin\":\"03MDPFP7560B1ZT\",\"vendor_address\":\"114, MIDC Phase II, Ludhiana\",\"buyer_name\":\"Acme Manufacturing Pvt Ltd\",\"buyer_gstin\":\"27AAECA4821K1ZO\",\"invoice_number\":\"PAC/26-27/0220\",\"invoice_date\":\"2026-10-01\",\"po_number\":\"PO-26-0140\",\"place_of_supply\":\"27\",\"bank_account\":\"9575516516733\",\"ifsc\":\"UTKB0318904\",\"lines\":[{\"description\":\"Forklift tyre 6.50-10\",\"sku\":\"RBR-TYR-FLT\",\"hsn\":\"40112010\",\"qty\":4,\"unit\":\"NOS\",\"unit_price\":8149.00,\"amount\":32596.00,\"gst_rate\":18}],\"subtotal\":32596.00,\"cgst\":null,\"sgst\":null,\"igst\":5867.28,\"round_off\":-0.28,\"total\":38463.00,\"notes\":null,\"confidence\":{\"vendor_gstin\":1.0,\"invoice_number\":1.0,\"invoice_date\":1.0,\"total\":1.0,\"lines\":1.0}}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "input_tokens": 1233,
+  "output_tokens": 1108,
+  "latency_ms": 27419.88358402159,
+  "cached": true
+ }
+}

@@ -102,6 +102,7 @@ def _load(path: Path) -> LLMResponse:
 def _save(path: Path, response: LLMResponse) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_text(
-        json.dumps({"text": response.text, "usage": asdict(response.usage)}, indent=1), encoding="utf-8"
+        json.dumps({"text": response.text, "usage": asdict(response.usage)}, indent=1) + "\n",
+        encoding="utf-8",
     )
     tmp.replace(path)

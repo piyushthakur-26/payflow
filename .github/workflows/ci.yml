@@ -44,3 +44,7 @@ jobs:
         run: uv run mypy
       - name: Tests
         run: uv run pytest
+      - name: Smoke eval gate
+        # 20 invoices on recorded model responses (evals/recordings): fails on any unsafe approval or an accuracy
+        # drop of more than 3 points against evals/results/gate_reference.json.
+        run: uv run python -m evals.run --split smoke --pipeline agent --llm replay --gate --no-save

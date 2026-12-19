@@ -1,0 +1,6 @@
+{
+  "smoke": {
+    "decision_accuracy": 1.0,
+    "llm": "replay"
+  }
+}

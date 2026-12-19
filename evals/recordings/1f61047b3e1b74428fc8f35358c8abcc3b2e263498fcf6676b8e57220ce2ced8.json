@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Malabar Rubber Products\",\n  \"vendor_gstin\": \"32IPWFM2064B1ZE\",\n  \"vendor_address\": \"167, Station Road, Kochi\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"2627MRP0196\",\n  \"invoice_date\": \"2026-10-23\",\n  \"po_number\": \"PO-26-0154\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"98827258571279\",\n  \"ifsc\": \"SMVB0424646\",\n  \"lines\": [\n    {\n      \"description\": \"Forklift tyre 6.50-10\",\n      \"sku\": \"RBR-TYR-FLT\",\n      \"hsn\": \"40112010\",\n      \"qty\": 5,\n      \"unit\": \"NOS\",\n      \"unit_price\": 8213.0,\n      \"amount\": 41065.0,\n      \"gst_rate\": 28.0\n    }\n  ],\n  \"subtotal\": 41065.0,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 11498.2,\n  \"round_off\": -0.2,\n  \"total\": 52563.0,\n  \"notes\": null,\n  \"confidence\": {\n    \"vendor_gstin\": 1.0,\n    \"invoice_number\": 1.0,\n    \"invoice_date\": 1.0,\n    \"total\": 1.0,\n    \"lines\": 1.0\n  }\n}",
+ "usage": {
+  "prompt_id": "reread_fields",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1423,
+  "output_tokens": 463,
+  "latency_ms": 7421.244667028077,
+  "cached": true
+ }
+}

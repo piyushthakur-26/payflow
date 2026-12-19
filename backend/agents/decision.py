@@ -7,6 +7,7 @@ from typing import Any
 from backend.agents.common import agent_step
 from backend.agents.context import RunContext
 from backend.agents.state import InvoiceState
+from backend.guardrails.document import scan_findings
 from backend.llm.base import LLMError
 from backend.llm.chain import MeteredLLM
 from backend.llm.prompts import render
@@ -30,7 +31,11 @@ def decision_json(result: DecisionResult) -> dict[str, Any]:
 @agent_step("decide", "decision")
 async def decide_node(state: InvoiceState, ctx: RunContext) -> dict[str, Any]:
     invoice = ExtractedInvoice.model_validate(state["extracted"]) if state.get("extracted") else None
-    result = decide(invoice, current_findings(state), ctx.policy)
+    findings = current_findings(state)
+    if ctx.checks.injection and not state.get("policy"):
+        # The policy agent did not run (nothing extracted) or did not answer: name what the scan found anyway.
+        findings += scan_findings(state.get("scan") or {})
+    result = decide(invoice, findings, ctx.policy)
     decision = decision_json(result)
     await ctx.sink.audit(state["run_id"], ctx.actor, "decision",
                          {"decision": decision["decision"], "reasons": decision["reason_codes"]})  # fmt: skip

@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": null,\n  \"vendor_gstin\": null,\n  \"vendor_address\": null,\n  \"buyer_name\": null,\n  \"buyer_gstin\": null,\n  \"invoice_number\": null,\n  \"invoice_date\": null,\n  \"po_number\": null,\n  \"place_of_supply\": null,\n  \"bank_account\": null,\n  \"ifsc\": null,\n  \"lines\": [\n    {\n      \"description\": \"Security guard services, monthly\",\n      \"sku\": null,\n      \"hsn\": \"998525\",\n      \"qty\": 1,\n      \"unit\": \"MONTH\",\n      \"unit_price\": 46533.00,\n      \"amount\": 50610.77,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": null,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": null,\n  \"round_off\": null,\n  \"total\": null,\n  \"notes\": null,\n  \"confidence\": {\n    \"vendor_gstin\": 0.0,\n    \"invoice_number\": 0.0,\n    \"invoice_date\": 0.0,\n    \"total\": 0.0,\n    \"lines\": 0.9\n  }\n}",
+ "usage": {
+  "prompt_id": "reread_fields",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 824,
+  "output_tokens": 331,
+  "latency_ms": 2442.0976660912856,
+  "cached": true
+ }
+}

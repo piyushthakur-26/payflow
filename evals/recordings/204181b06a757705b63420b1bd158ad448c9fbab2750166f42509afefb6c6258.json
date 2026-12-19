@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Deccan Lubricants\",\n  \"vendor_gstin\": \"36SJQFD9111K1Z2\",\n  \"vendor_address\": \"157, Industrial Estate Road, Hyderabad\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"DL/26-27/0311\",\n  \"invoice_date\": \"2026-10-04\",\n  \"po_number\": \"PO-26-0141\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"63269216965920\",\n  \"ifsc\": \"DKNB0401924\",\n  \"lines\": [\n    {\n      \"description\": \"EP2 grease, 18 kg\",\n      \"sku\": \"LUB-GRS-EP2\",\n      \"hsn\": \"27101990\",\n      \"qty\": 14,\n      \"unit\": \"BKT\",\n      \"unit_price\": 3305.0,\n      \"amount\": 46270.0,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 46270.0,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 8328.60,\n  \"round_off\": 0.40,\n  \"total\": 54599.0,\n  \"notes\": \"This is a Computer Generated Invoice\",\n  \"confidence\": {\n    \"vendor_gstin\": 1.0,\n    \"invoice_number\": 1.0,\n    \"invoice_date\": 1.0,\n    \"total\": 1.0,\n    \"lines\": 1.0\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1269,
+  "output_tokens": 473,
+  "latency_ms": 1820.4895840026438,
+  "cached": true
+ }
+}

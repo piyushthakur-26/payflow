@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Mahi Engineering Works\",\n  \"vendor_gstin\": \"24OPPFM6109C1Z8\",\n  \"vendor_address\": \"89, Sector 8, Vadodara\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"MEW-282\",\n  \"invoice_date\": \"2026-10-23\",\n  \"po_number\": null,\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"14480169486938\",\n  \"ifsc\": \"SMVB0886090\",\n  \"lines\": [\n    {\n      \"description\": \"Cast iron gate valve 50 mm\",\n      \"sku\": \"VLV-GATE-50\",\n      \"hsn\": \"84818030\",\n      \"qty\": 5,\n      \"unit\": \"NOS\",\n      \"unit_price\": 2528.00,\n      \"amount\": 12640.00,\n      \"gst_rate\": 18\n    },\n    {\n      \"description\": \"Hex bolt M12 x 50, grade 8.8\",\n      \"sku\": \"FST-HB-M12\",\n      \"hsn\": \"73181500\",\n      \"qty\": 12,\n      \"unit\": \"BOX\",\n      \"unit_price\": 988.00,\n      \"amount\": 11856.00,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 24496.00,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 4409.28,\n  \"round_off\": -0.28,\n  \"total\": 28905.00,\n  \"notes\": \"Goods received in good condition. Payment within agreed credit terms.\",\n  \"confidence\": {\n    \"vendor_gstin\": 1.0,\n    \"invoice_number\": 1.0,\n    \"invoice_date\": 1.0,\n    \"total\": 1.0,\n    \"lines\": 1.0\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 1324,
+  "output_tokens": 580,
+  "latency_ms": 11359.030457912013,
+  "cached": true
+ }
+}

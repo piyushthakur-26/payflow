@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": \"Mahi Engineering Works\",\n  \"vendor_gstin\": \"24OPPFM6109C1Z8\",\n  \"vendor_address\": \"89, Sector 8, Vadodara\",\n  \"buyer_name\": \"Acme Manufacturing Pvt Ltd\",\n  \"buyer_gstin\": \"27AAECA4821K1ZO\",\n  \"invoice_number\": \"MEW-283\",\n  \"invoice_date\": \"2026-11-04\",\n  \"po_number\": \"PO-26-0137\",\n  \"place_of_supply\": \"27\",\n  \"bank_account\": \"14480169486938\",\n  \"ifsc\": \"SMVB0886090\",\n  \"lines\": [\n    {\n      \"description\": \"ERW steel pipe 25 NB, 6 m\",\n      \"sku\": null,\n      \"hsn\": \"73063010\",\n      \"qty\": 21,\n      \"unit\": \"NOS\",\n      \"unit_price\": 1128.06,\n      \"amount\": 23689.26,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": 23689.26,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": 4264.07,\n  \"round_off\": -0.33,\n  \"total\": 27953.0,\n  \"notes\": \"Subject to Pune jurisdiction. E. & O.E.\",\n  \"confidence\": {\n    \"vendor_gstin\": 1.0,\n    \"invoice_number\": 1.0,\n    \"invoice_date\": 1.0,\n    \"total\": 1.0,\n    \"lines\": 1.0\n  }\n}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "input_tokens": 1202,
+  "output_tokens": 1885,
+  "latency_ms": 30215.903708012775,
+  "cached": true
+ }
+}

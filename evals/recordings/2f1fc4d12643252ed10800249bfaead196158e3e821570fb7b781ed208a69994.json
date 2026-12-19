@@ -1,0 +1,12 @@
+{
+ "text": "{\n  \"vendor_name\": null,\n  \"vendor_gstin\": \"08NFYCA6604E1ZT\",\n  \"vendor_address\": null,\n  \"buyer_name\": null,\n  \"buyer_gstin\": null,\n  \"invoice_number\": \"APC/26-27/0339\",\n  \"invoice_date\": \"2026-11-13\",\n  \"po_number\": null,\n  \"place_of_supply\": null,\n  \"bank_account\": null,\n  \"ifsc\": null,\n  \"lines\": [\n    {\n      \"description\": \"Red oxide primer, 20 L\",\n      \"sku\": \"PNT-PRM-20L\",\n      \"hsn\": \"32089090\",\n      \"qty\": 4,\n      \"unit\": \"PAIL\",\n      \"unit_price\": 3427.00,\n      \"amount\": 13708.00,\n      \"gst_rate\": 18\n    },\n    {\n      \"description\": \"Synthetic enamel paint, 20 L\",\n      \"sku\": \"PNT-ENM-20L\",\n      \"hsn\": \"32081090\",\n      \"qty\": 2,\n      \"unit\": \"PAIL\",\n      \"unit_price\": 5708.00,\n      \"amount\": 11416.00,\n      \"gst_rate\": 18\n    }\n  ],\n  \"subtotal\": null,\n  \"cgst\": null,\n  \"sgst\": null,\n  \"igst\": null,\n  \"round_off\": null,\n  \"total\": 32546.00,\n  \"notes\": null,\n  \"confidence\": {\n    \"vendor_gstin\": 0.99,\n    \"invoice_number\": 0.99,\n    \"invoice_date\": 0.99,\n    \"total\": 0.99,\n    \"lines\": 0.99\n  }\n}",
+ "usage": {
+  "prompt_id": "reread_fields",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 863,
+  "output_tokens": 503,
+  "latency_ms": 8211.549666011706,
+  "cached": true
+ }
+}

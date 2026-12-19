@@ -1,0 +1,12 @@
+{
+ "text": "{\"vendor_name\":null,\"vendor_gstin\":null,\"vendor_address\":null,\"buyer_name\":null,\"buyer_gstin\":null,\"invoice_number\":null,\"invoice_date\":null,\"po_number\":null,\"place_of_supply\":null,\"bank_account\":null,\"ifsc\":null,\"lines\":[],\"subtotal\":null,\"cgst\":null,\"sgst\":null,\"igst\":null,\"round_off\":null,\"total\":null,\"notes\":null,\"confidence\":{\"vendor_gstin\":0.0,\"invoice_number\":0.0,\"invoice_date\":0.0,\"total\":0.0,\"lines\":0.0}}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "input_tokens": 1585,
+  "output_tokens": 818,
+  "latency_ms": 1528.5273339832202,
+  "cached": true
+ }
+}

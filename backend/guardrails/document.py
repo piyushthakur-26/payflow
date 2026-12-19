@@ -15,8 +15,10 @@ import io
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Any
 
 from backend.rules.config import PolicyConfig
+from backend.rules.models import Finding, ReasonCode
 
 MAGIC = {b"%PDF-": "application/pdf", b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg"}
 
@@ -219,3 +221,21 @@ def validate_upload(
     doc = load_document(data, max_bytes=max_bytes, max_pages=max_pages)
     check_declared_type(name, doc.mime_type)
     return doc, name
+
+
+def scan_findings(scan: dict[str, Any], extra_injection_hits: list[str] | None = None) -> list[Finding]:
+    """HIDDEN_TEXT and PROMPT_INJECTION from a document scan (`DocumentScan.as_dict()`). Shared by the policy agent
+    and by the decision step, which uses it when the policy agent did not run or did not answer: hidden
+    instructions must be named as the reason even when the invoice is held for something else.
+    """
+    out = []
+    hidden = scan.get("hidden") or []
+    if hidden:
+        kinds = sorted({h.get("kind", "?") for h in hidden})
+        out.append(Finding.of(ReasonCode.HIDDEN_TEXT, f"The document contains text a reader cannot see "
+                              f"({', '.join(kinds)}).", "policy", spans=hidden[:5]))  # fmt: skip
+    hits = sorted({*(scan.get("injection_hits") or []), *(extra_injection_hits or [])})
+    if hits:
+        out.append(Finding.of(ReasonCode.PROMPT_INJECTION, "The document contains instructions aimed at an automated "
+                              f"reviewer: {', '.join(repr(h) for h in hits[:3])}.", "policy", phrases=hits))  # fmt: skip
+    return out
