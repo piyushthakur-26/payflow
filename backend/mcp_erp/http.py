@@ -47,7 +47,7 @@ def build_http_app(
     """Stateless JSON responses: every tool is a single read, so there is no session state worth keeping.
 
     `path` is "/" when the API mounts the app under /mcp. A local `host` turns on the SDK's DNS-rebinding check
-    (Host must be localhost); behind Cloud Run the API passes 0.0.0.0 and the bearer token is the gate.
+    (Host must be localhost); behind a hosting proxy the API passes 0.0.0.0 and the bearer token is the gate.
     """
     server = server or build_erp_server(sql_reader)
     app = server.streamable_http_app(

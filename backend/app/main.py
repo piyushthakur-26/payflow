@@ -75,9 +75,14 @@ class RequestIdMiddleware:
         try:
             await self.app(scope, receive, send_with_id)
         finally:
-            if scope["path"] not in ("/health",):
+            if scope["path"] not in ("/health", "/ping"):
+                # forwarded_for: how many X-Forwarded-For entries arrived (never the addresses). Comparing a plain
+                # request with one carrying a made-up entry shows how many the host's proxies add, which is what
+                # TRUSTED_PROXY_HOPS must be.
+                xff = dict(scope["headers"]).get(b"x-forwarded-for", b"")
                 log.info("request", extra={"method": scope["method"], "path": scope["path"], "status": status,
-                                           "ms": round((time.perf_counter() - started) * 1000)})  # fmt: skip
+                                           "ms": round((time.perf_counter() - started) * 1000),
+                                           "forwarded_for": len([p for p in xff.split(b",") if p.strip()])})  # fmt: skip
             logs.request_id.reset(token)
 
 
@@ -160,6 +165,12 @@ def create_app(settings: Settings | None = None, svc: Services | None = None) ->
     install_error_handlers(app)
     for router in (invoices.router, approvals.router, insights.router):
         app.include_router(router)
+
+    @app.get("/ping", tags=["meta"], summary="Liveness only: for keep-alive monitors")
+    async def ping() -> dict[str, str]:
+        # No database query: a monitor calling this every few minutes keeps the container awake but lets a
+        # serverless database suspend when nobody is using the app.
+        return {"status": "ok"}
 
     @app.get("/health", tags=["meta"], summary="Liveness and dependencies")
     async def health() -> dict[str, Any]:

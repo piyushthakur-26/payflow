@@ -1,6 +1,6 @@
 """Runtime configuration from the environment (and `.env` locally).
 
-Everything that differs between a laptop, CI and Cloud Run lives here, so switching provider, database or limits is a
+Everything that differs between a laptop, CI and a deployment lives here, so switching provider, database or limits is a
 configuration change. Business rules (tolerances, approval limits) are not here: they are in `backend/config/*.yaml`.
 """
 
@@ -69,7 +69,9 @@ class Settings(BaseSettings):
     log_json: bool = True
     log_level: str = "INFO"
 
-    # Storage: local directory unless a GCS bucket is configured
+    # Uploads: "auto" is a GCS bucket when one is named, else a local directory. "postgres" keeps them in the
+    # database, for hosts whose disk is wiped on restart.
+    file_storage: Literal["auto", "local", "gcs", "postgres"] = "auto"
     gcs_bucket_name: str | None = None
     upload_dir: Path = REPO_ROOT / "uploads"
     samples_dir: Path = REPO_ROOT / "backend" / "samples"
@@ -97,6 +99,11 @@ class Settings(BaseSettings):
 DEV_SECRETS = {"dev-a2a-token", "dev-mcp-token", "dev-secret-key-change-me", "change-me", ""}
 
 
+def _is_loopback(url: str) -> bool:
+    """The policy service in the same container as the API: plain http never leaves the machine."""
+    return url.startswith(("http://127.0.0.1:", "http://localhost:"))
+
+
 def production_problems(settings: Settings, service: Literal["api", "policy"] = "api") -> list[str]:
     """Settings that must not reach a public deployment. The API and the policy service refuse to start in prod
     while any of these hold.
@@ -105,8 +112,8 @@ def production_problems(settings: Settings, service: Literal["api", "policy"] = 
     if service == "policy":
         if settings.a2a_shared_token in DEV_SECRETS or len(settings.a2a_shared_token) < 24:
             problems.append("A2A_SHARED_TOKEN is a development value or shorter than 24 characters")
-        if not settings.policy_agent_url.startswith("https://"):
-            problems.append("POLICY_AGENT_URL (the agent card's public URL) is not https")
+        if not (settings.policy_agent_url.startswith("https://") or _is_loopback(settings.policy_agent_url)):
+            problems.append("POLICY_AGENT_URL (the agent card's URL) is neither https nor on this machine")
         return problems
     for name in ("app_secret_key", "a2a_shared_token", "mcp_auth_token"):
         value = getattr(settings, name)

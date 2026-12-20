@@ -1,4 +1,4 @@
-"""`python -m backend.app`: run the API with uvicorn on $PORT (Cloud Run sets it), default 8000."""
+"""`python -m backend.app`: run the API with uvicorn on $PORT (the host sets it), default 8000."""
 
 import os
 

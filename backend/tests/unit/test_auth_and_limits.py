@@ -107,3 +107,8 @@ def test_policy_service_needs_its_own_token_and_an_https_card_url() -> None:
         _env_file=None, env="prod", a2a_shared_token="a" * 40, policy_agent_url="https://policy.run.app"
     )
     assert production_problems(ok, "policy") == []
+    # In the same container as the API (one free-tier service), plain http on loopback is fine; elsewhere it is not.
+    local = ok.model_copy(update={"policy_agent_url": "http://127.0.0.1:8001"})
+    assert production_problems(local, "policy") == []
+    public = ok.model_copy(update={"policy_agent_url": "http://policy.example.com"})
+    assert len(production_problems(public, "policy")) == 1

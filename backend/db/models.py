@@ -28,7 +28,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import BYTEA, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 Money = Numeric(14, 2)
@@ -258,6 +258,17 @@ class LLMUsageRow(Base):
     tokens_in: Mapped[int] = mapped_column(Integer)
     tokens_out: Mapped[int] = mapped_column(Integer)
     cost_inr: Mapped[Decimal] = mapped_column(Numeric(10, 4))
+    created_at: Mapped[dt.datetime] = _now()
+
+
+class StoredFileRow(Base):
+    """Uploaded documents, for hosts whose disk does not survive a restart. Keyed like the other storages
+    (`<sha256>.<ext>`), so an identical upload is stored once."""
+
+    __tablename__ = "stored_files"
+    key: Mapped[str] = mapped_column(String(70), primary_key=True)
+    mime_type: Mapped[str] = mapped_column(String(40))
+    data: Mapped[bytes] = mapped_column(BYTEA)
     created_at: Mapped[dt.datetime] = _now()
 
 
