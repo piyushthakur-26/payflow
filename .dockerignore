@@ -1,5 +1,5 @@
-# Build context for the API and policy images (repository root). Only backend/, policy_agent/ and parts of evals/
-# are copied, but a small context keeps builds fast and keeps secrets out of it.
+# Build context for the API, policy and single images (repository root). Only backend/, policy_agent/, parts of
+# evals/ and one start script are copied, but a small context keeps builds fast and keeps secrets out of it.
 .git
 .github
 .venv
@@ -19,6 +19,8 @@ data
 frontend
 docs
 infra
+# the single-container image's entry point (single.Dockerfile)
+!infra/docker/start-single.sh
 evals/datasets/pdfs
 evals/recordings
 evals/results/judge
