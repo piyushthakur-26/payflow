@@ -149,3 +149,50 @@ async def test_mcp_is_mounted_behind_its_token(api: httpx.AsyncClient) -> None:
     assert ok.status_code == 200, ok.text
     names = {t["name"] for t in ok.json()["result"]["tools"]}
     assert "get_po" in names and not any(n.startswith(("post", "schedule")) for n in names)
+
+
+async def test_ping_answers_without_the_database(api: httpx.AsyncClient) -> None:
+    r = await api.get("/ping")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+
+async def test_uploads_kept_in_postgres_survive_a_new_app(clean_db: Engine, tmp_path: Path) -> None:
+    """With FILE_STORAGE=postgres an upload is served by a fresh process with an empty disk, and the daily reset
+    removes it."""
+    from backend.db.seed import reset
+
+    def make() -> httpx.AsyncClient:
+        settings = Settings(_env_file=None, llm_provider="fake", policy_agent_url="", file_storage="postgres",
+                            upload_dir=tmp_path / "unused", log_json=False)  # type: ignore[call-arg]  # fmt: skip
+        return create_app(settings)  # type: ignore[return-value]
+
+    s = spec("clean")
+    data = render(s)
+    first = make()
+    async with (
+        LifespanManager(first),
+        httpx.AsyncClient(  # type: ignore[arg-type]
+            transport=httpx.ASGITransport(app=first),
+            base_url="http://api.test",
+            timeout=60,  # type: ignore[arg-type]
+        ) as client,
+    ):
+        r = await client.post(
+            "/invoices?stream=false", files={"file": (s.file_name, data, "application/pdf")}
+        )
+        run_id = r.json()["run_id"]
+    assert not (tmp_path / "unused").exists()
+
+    second = make()
+    async with (
+        LifespanManager(second),
+        httpx.AsyncClient(  # type: ignore[arg-type]
+            transport=httpx.ASGITransport(app=second),
+            base_url="http://api.test",
+            timeout=60,  # type: ignore[arg-type]
+        ) as client,
+    ):
+        r = await client.get(f"/invoices/{run_id}/file")
+        assert r.status_code == 200 and r.content == data
+        reset(clean_db)
+        assert (await client.get(f"/invoices/{run_id}/file")).status_code == 404

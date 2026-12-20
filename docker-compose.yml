@@ -71,6 +71,20 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  # The live demo's layout: API and policy service as two processes in one container, uploads in Postgres.
+  # Not started by default:  docker compose --profile single up --build single   (API on :8010)
+  single:
+    profiles: [single]
+    build: { context: ., dockerfile: infra/docker/single.Dockerfile }
+    image: payflow-single
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *backend-env
+      POLICY_AGENT_URL: http://127.0.0.1:8001
+    ports: ["8010:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
 volumes:
   pgdata:
   uploads:

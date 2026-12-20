@@ -1,0 +1,59 @@
+# Render Blueprint for the live demo: one free web service running the API and the policy service
+# (infra/docker/single.Dockerfile). Postgres is on Neon and the web app on Vercel; see docs/deployment.md.
+# Values marked `sync: false` are secrets: they are entered once in Render, never stored here.
+services:
+  - type: web
+    name: payflow-api
+    runtime: docker
+    plan: free
+    region: singapore # next to Neon's Singapore region; the closest Render region to India
+    dockerfilePath: ./infra/docker/single.Dockerfile
+    dockerContext: .
+    healthCheckPath: /ping
+    # Deploy a commit only after GitHub CI (tests, eval gate, Docker smoke test) has passed on it.
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+        - policy_agent/**
+        - evals/__init__.py
+        - evals/report.py
+        - evals/results/**
+        - evals/datasets/labels.jsonl
+        - infra/docker/single.Dockerfile
+        - infra/docker/start-single.sh
+        - pyproject.toml
+        - uv.lock
+    envVars:
+      - key: ENV
+        value: prod
+      - key: LLM_PROVIDER
+        value: auto
+      - key: LOG_JSON
+        value: "true"
+      - key: DAILY_LLM_BUDGET_INR
+        value: "200"
+      - key: DEMO_APPROVER_PASSWORD
+        value: demo
+      - key: OTEL_INSTRUMENTATION_A2A_SDK_ENABLED
+        value: "false"
+      - key: TRUSTED_PROXY_HOPS
+        sync: false # measured after the first deploy: docs/deployment.md, "Client addresses"
+      - key: ALLOWED_ORIGINS
+        sync: false # the Vercel domain
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_READONLY
+        sync: false
+      - key: READER_DB_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: A2A_SHARED_TOKEN
+        sync: false
+      - key: MCP_AUTH_TOKEN
+        sync: false
+      - key: APP_SECRET_KEY
+        sync: false

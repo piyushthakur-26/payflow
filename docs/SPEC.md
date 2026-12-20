@@ -33,7 +33,7 @@ upload ─▶ Coordinator (LangGraph, Postgres checkpointer)
             ├─ ingest          validate file, hash, text layer, page images, hidden-text scan
             ├─ extraction      sub-graph: LLM → ExtractedInvoice (Pydantic), snap IDs to the text layer, targeted re-read
             ├─ reconciliation  sub-graph: ERP tools over MCP → vendor, PO, GRNs, history → 3-way match + GST rules
-            ├─ policy          A2A call to the Policy & Fraud service (separate process / Cloud Run service)
+            ├─ policy          A2A call to the Policy & Fraud service (separate process; its own service when deployed separately)
             ├─ decide          pure function → APPROVE / HOLD / REJECT + reason codes + required approvers
             ├─ explain         LLM writes the explanation from the reason codes (template fallback)
             ├─ approval        interrupt(); resumed through the approval API, possibly days later

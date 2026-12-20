@@ -26,4 +26,4 @@ it has no way to remove a finding from another agent or to approve.
 - Evals and component tests run the real A2A server in-process (ASGI transport), so the protocol path is the one
   production uses; unit tests call the same checks without the hop.
 - Money crosses the wire as strings: A2A data parts are protobuf Values, which would turn numbers into doubles.
-- One extra network call per invoice (a few ms in-process; one Cloud Run hop in production).
+- One extra network call per invoice (a few ms; on loopback in the free-hosting demo, one network hop when deployed separately).

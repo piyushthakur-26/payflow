@@ -1,6 +1,6 @@
-"""Daily demo reset, run as a Cloud Run job from Cloud Scheduler: `python -m backend.app.demo`.
+"""Daily demo reset: `python -m backend.app.demo`, run nightly by GitHub Actions (or a Cloud Run job).
 
-Empties everything visitors did (runs, approvals, postings, checkpoints, usage) and restores the mock ERP, including
+Empties everything visitors did (runs, approvals, postings, checkpoints, usage, uploads) and restores the mock ERP, including
 any bank account a visitor approved. Then it processes each demo sample once, so the first visitor of the day sees a
 dashboard and an approval inbox with something in them. Samples replay recorded model answers when recordings exist,
 so the warm-up costs nothing; otherwise it makes one extraction per sample.

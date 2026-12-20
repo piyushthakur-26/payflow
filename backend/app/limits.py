@@ -1,6 +1,6 @@
 """Rate limits for the public demo (slowapi): uploads and questions cost model calls, so they get tighter limits.
 
-Counters are kept in memory, per instance. With Cloud Run's small max-instances that bounds the total well enough
+Counters are kept in memory, per instance. The demo runs one or two instances, which bounds the total well enough
 for a demo; the daily spend cap (`budget.py`) is the hard limit on cost.
 """
 

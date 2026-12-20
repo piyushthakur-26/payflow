@@ -1,4 +1,4 @@
-"""Where uploaded invoice files live: a local directory in development, a GCS bucket when one is configured.
+"""Where uploaded invoice files live: a local directory in development, a GCS bucket or Postgres when deployed.
 
 Files are stored under their SHA-256, so the same upload twice is stored once and a URI never points at changed
 content.
@@ -85,5 +85,48 @@ class GcsFiles:
         return data
 
 
+class PostgresFiles:
+    """Uploads in the `stored_files` table. Uploads are capped at a few MB and the demo reset empties the table."""
+
+    scheme = "db://"
+
+    async def put(self, sha256: str, mime_type: str, data: bytes) -> str:
+        from sqlalchemy.dialects.postgresql import insert
+
+        from backend.db.engine import session
+        from backend.db.models import StoredFileRow
+
+        key = object_key(sha256, mime_type)
+        async with session() as s:
+            stmt = insert(StoredFileRow).values(key=key, mime_type=mime_type, data=data)
+            await s.execute(stmt.on_conflict_do_nothing(index_elements=["key"]))
+            await s.commit()
+        return self.scheme + key
+
+    async def get(self, uri: str) -> bytes:
+        from sqlalchemy import select
+
+        from backend.db.engine import session
+        from backend.db.models import StoredFileRow
+
+        key = _checked_key(uri, self.scheme)
+        async with session() as s:
+            data = (
+                await s.execute(select(StoredFileRow.data).where(StoredFileRow.key == key))
+            ).scalar_one_or_none()
+        if data is None:
+            raise FileNotFoundError(key)
+        return bytes(data)
+
+
 def build_storage(settings: Settings) -> FileStorage:
-    return GcsFiles(settings.gcs_bucket_name) if settings.gcs_bucket_name else LocalFiles(settings.upload_dir)
+    kind = settings.file_storage
+    if kind == "auto":
+        kind = "gcs" if settings.gcs_bucket_name else "local"
+    if kind == "postgres":
+        return PostgresFiles()
+    if kind == "gcs":
+        if not settings.gcs_bucket_name:
+            raise ValueError("FILE_STORAGE=gcs needs GCS_BUCKET_NAME")
+        return GcsFiles(settings.gcs_bucket_name)
+    return LocalFiles(settings.upload_dir)

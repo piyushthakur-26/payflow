@@ -255,7 +255,7 @@ export class ApiError extends Error {
   }
 }
 
-// Cloud Run scales to zero, so the first request after a quiet spell can take several seconds.
+// A free host may have put the API to sleep, so the first request after a quiet spell can take a while.
 // Pages show a notice instead of looking frozen.
 const SLOW_AFTER_MS = 2500;
 let pending = 0;

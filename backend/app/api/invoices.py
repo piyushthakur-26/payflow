@@ -107,7 +107,11 @@ async def get_file(run_id: str, svc: SvcDep) -> Response:
     if found is None:
         raise HTTPException(404, "No such invoice.")
     uri, mime, name = found
-    data = await svc.files.get(uri)
+    try:
+        data = await svc.files.get(uri)
+    except FileNotFoundError:
+        # Uploads are cleared by the daily demo reset and, with local storage, by a container restart.
+        raise HTTPException(404, "The original file is no longer stored.") from None
     return Response(data, media_type=mime, headers={
         "Content-Disposition": f'inline; filename="{name}"', "Cache-Control": "private, max-age=3600",
         "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox",

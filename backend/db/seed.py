@@ -18,6 +18,7 @@ from backend.rules.text import normalise_invoice_number
 ALL_TABLES = (
     "payments", "ap_invoice_lines", "ap_invoices", "grn_lines", "grns", "po_lines", "purchase_orders",
     "vendor_bank_accounts", "items", "vendors", "company", "approvals", "run_steps", "runs", "audit_log", "llm_usage",
+    "stored_files",
 )  # fmt: skip
 
 

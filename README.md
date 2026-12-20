@@ -228,9 +228,11 @@ not in code.
 **MCP.** The read-only ERP is also an MCP server any client can use: run `make mcp` (or use `/mcp` on the API) and
 connect with a bearer token. Setup and a client config are in [docs/mcp.md](docs/mcp.md).
 
-**Deploying.** The demo runs on free tiers: Cloud Run for the API and the policy service, Neon for Postgres,
-Vercel for the web app. `infra/gcp/` has the setup and deploy scripts, and pushing a `v*` tag runs CI, deploys and
-smoke-tests the live API. Step by step in [docs/deployment.md](docs/deployment.md).
+**Deploying.** The live demo runs on free plans with no payment card: Render for the API and the policy service
+(one container, two processes, kept awake by an uptime monitor), Neon for Postgres, Vercel for the web app, and a
+scheduled GitHub workflow for the nightly reset. Render deploys a commit only after CI passes on it. Steps in
+[docs/deployment.md](docs/deployment.md), the reasoning in [ADR 8](docs/adr/0008-free-hosting.md), and a Cloud Run
+setup with the services deployed separately in [docs/deployment-cloud-run.md](docs/deployment-cloud-run.md).
 
 ## Tech stack
 
@@ -245,7 +247,7 @@ smoke-tests the live API. Step by step in [docs/deployment.md](docs/deployment.m
 | Web | Next.js 16, React 19, Tailwind 4, Radix, Recharts, react-pdf |
 | Observability | Langfuse traces across the API and the policy service; structured JSON logs |
 | Quality | pytest, Hypothesis, Playwright, ruff, mypy strict, gitleaks |
-| Deploy | Cloud Run (API, policy), Neon Postgres, Vercel, Cloud Storage |
+| Deploy | Render (API and policy), Neon Postgres, Vercel; Cloud Run scripts as an alternative |
 
 ## Project structure
 
