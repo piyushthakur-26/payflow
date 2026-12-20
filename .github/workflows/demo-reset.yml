@@ -1,0 +1,39 @@
+name: Reset the demo
+
+# Nightly at 03:30 IST: wipe what visitors did (runs, approvals, uploads, usage), reload the mock ERP and process
+# each sample once, so the first visitor of the day sees a filled dashboard and approval inbox. Runs here because
+# the free host has no scheduled jobs. Works on the database directly; the policy checks run in-process, with the
+# same code the service runs.
+on:
+  schedule:
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    if: vars.DEMO_RESET == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      ENV: prod
+      LLM_PROVIDER: auto
+      POLICY_AGENT_URL: ""
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_READONLY: ${{ secrets.DATABASE_URL_READONLY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-default-groups --group serve --group policy
+      - run: uv run python -m backend.app.demo

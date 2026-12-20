@@ -1,0 +1,19 @@
+name: Keep the demo awake
+
+# Render's free plan puts a service to sleep after 15 minutes without traffic, and waking it takes about a minute.
+# This pings /ping (no database query, so Neon can still suspend) every few minutes. GitHub may delay scheduled
+# runs, so an external monitor on the same URL is the main keep-alive (docs/deployment.md); this is the backup.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: vars.API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --retry 3 --retry-delay 10 --retry-all-errors --max-time 90 "${{ vars.API_URL }}/ping"

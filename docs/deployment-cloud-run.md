@@ -1,8 +1,11 @@
-# Deployment
+# Deployment on Google Cloud Run
 
-The public demo runs on free tiers: the API and the policy service on Google Cloud Run, Postgres on Neon, the web
-app on Vercel, and visitors' uploads in a Cloud Storage bucket that deletes them after a day. Langfuse tracing is
-optional.
+An alternative to the free hosting the live demo uses ([deployment.md](deployment.md)). Cloud Run needs a billing
+account, even within its free tier. In return the API and the policy service run as separate services, uploads go
+to a bucket, migrations and the daily reset run as Cloud Run jobs, and deploys are triggered by a version tag. The
+scripts here were checked with a stubbed `gcloud`, shellcheck and actionlint, not against a live project.
+
+The web app is on Vercel and Postgres on Neon, as in the free setup. Langfuse tracing is optional.
 
 | Piece | Where | Scales to zero | Notes |
 |---|---|---|---|

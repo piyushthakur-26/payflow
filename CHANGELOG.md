@@ -12,8 +12,11 @@ All notable changes. Dates are IST.
 - Docker images for the API, policy service and web app (multi-stage, non-root, healthchecks) and a
   `docker compose` stack that runs without API keys.
 - `infra/smoke.sh`, an end-to-end smoke test for a running stack.
-- Deployment to Cloud Run, Neon and Vercel: idempotent setup scripts, a tag-triggered deploy workflow with keyless
-  GCP access, migrations as a Cloud Run job, and a daily job that resets the demo and processes the samples.
+- Free hosting for the live demo: the API and the policy service in one Render container, kept awake by a
+  database-free `/ping`, uploads stored in Postgres, migrations at start, deploys only after CI passes, and a
+  nightly reset as a scheduled GitHub workflow.
+- Deployment scripts for Cloud Run as an alternative (needs billing): idempotent setup, a tag-triggered deploy
+  workflow with keyless GCP access, migrations and the daily reset as Cloud Run jobs.
 - FastAPI service: processing with server-sent events, invoice list and detail, approvals with signed approver
   tokens, dashboard metrics, Ask, eval results, and the ERP MCP server at `/mcp`.
 - Evals: smoke gate in CI on recorded model responses, ablation table, model-judged explanations with a
