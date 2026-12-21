@@ -1,0 +1,12 @@
+{
+ "text": "Invoice 2627GE0383 from Ganga Electricals for \u20b950,854.00 has been placed on hold. On line 3, you billed for 36 items, but only 27.000 were received and available to bill.",
+ "usage": {
+  "prompt_id": "explain_decision",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 173,
+  "output_tokens": 61,
+  "latency_ms": 1161.4109160145745,
+  "cached": false
+ }
+}

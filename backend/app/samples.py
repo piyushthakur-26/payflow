@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from backend.app.settings import get_settings
 from backend.llm.base import LLMError, LLMProvider, LLMResponse, RenderedPrompt
 from backend.llm.cache import CachingLLM, ReplayLLM
+from backend.llm.factory import build_llm
 
 
 class Sample(BaseModel):
@@ -73,26 +74,34 @@ class RecordedFirstLLM:
 
 
 async def record() -> None:
-    """Run every sample through the agents with recording on, explanations included."""
-    from langgraph.checkpoint.memory import InMemorySaver
+    """Run every sample through the agents with recording on, explanations included.
 
+    It reads the ERP exactly as the service does (Postgres through the MCP tools), on freshly seeded data: the
+    prompts must match the live ones byte for byte, and Postgres returns quantities with their column's scale
+    (27.000), which the in-memory mock world does not. This resets the local database.
+    """
     from backend.agents.context import MemoryFiles, MemorySink, RunContext
-    from backend.agents.coordinator import build_graph, run_invoice
-    from backend.datagen.world import build_world
-    from backend.llm.factory import build_llm
-    from backend.mcp_erp.erp import WorldErp
+    from backend.agents.coordinator import run_invoice
+    from backend.app.demo import reset_data
+    from backend.app.wiring import services
 
     settings = get_settings()
     out = settings.samples_dir / "recordings"
+    for old in out.glob("*.json"):
+        old.unlink()  # recordings from an earlier prompt or ERP would never be read again
+    reset_data()
     llm = CachingLLM(build_llm(settings), settings.llm_cache_dir, record_dir=out)
-    graph, erp = build_graph(InMemorySaver()), WorldErp(build_world(7))
-    for sample in load_samples().values():
-        files = MemoryFiles()
-        uri = files.put(sample.file, sample_bytes(sample))
-        ctx = RunContext(llm=llm, erp=erp, files=files, sink=MemorySink())
-        state = await run_invoice(graph, {"run_id": f"sample-{sample.id}", "file_uri": uri, "file_name": sample.file,
-                                          "source": "sample", "mime_type": ""}, ctx)  # fmt: skip
-        print(f"{sample.id:<12} {state['decision']['decision']:<8} (expected {sample.expected_decision})")
+    async with services(settings) as svc:
+        for sample in load_samples().values():
+            files = MemoryFiles()
+            uri = files.put(sample.file, sample_bytes(sample))
+            # Same context as a sample run in the service: no ledger, not checked as in flight.
+            ctx = RunContext(llm=llm, erp=svc.erp, files=files, sink=MemorySink(), policy_client=svc.policy_client,
+                             policy=svc.policy, rates=svc.rates)  # fmt: skip
+            state = await run_invoice(svc.graph, {"run_id": f"sample-{sample.id}", "file_uri": uri,
+                                                  "file_name": sample.file, "source": "sample", "mime_type": ""},
+                                      ctx)  # fmt: skip
+            print(f"{sample.id:<12} {state['decision']['decision']:<8} (expected {sample.expected_decision})")
     print(f"{len(list(out.glob('*.json')))} recordings in {out}")
 
 

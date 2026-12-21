@@ -1,0 +1,12 @@
+{
+ "text": "Invoice GFM/26-27/0086 from Godavari Facility Management for \u20b949210.00 is approved for payment. All the automated deterministic checks passed successfully with no discrepancies found. Therefore, the invoice can be processed as submitted.",
+ "usage": {
+  "prompt_id": "explain_decision",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 140,
+  "output_tokens": 56,
+  "latency_ms": 4821.439417079091,
+  "cached": true
+ }
+}
