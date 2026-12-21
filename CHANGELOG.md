@@ -4,6 +4,12 @@ All notable changes. Dates are IST.
 
 ## [Unreleased]
 
+### Changed
+- Test-split results rerun with fewer parallel model calls. The earlier run lost 52 of 150 invoices to free-tier rate
+  limits; this one had none. PayFlow: 98.0% accuracy, 0 unsafe approvals. Baseline: 67.3%, 24 unsafe approvals.
+  The README, the evals page and its screenshot carry the new numbers.
+- README: shortened to the project's own design, results and lessons.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed
