@@ -1,0 +1,12 @@
+{
+ "text": "Invoice 2627MRP0210 from Malabar Rubber Products for \u20b916403.00 is on hold. The supplier is in state 32 while the place of supply is state 27, which means the invoice should have charged IGST instead of the current tax type.",
+ "usage": {
+  "prompt_id": "explain_decision",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 159,
+  "output_tokens": 65,
+  "latency_ms": 2604.937499971129,
+  "cached": true
+ }
+}

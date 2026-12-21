@@ -1,0 +1,12 @@
+{
+ "text": "Invoice VOS/26-27/0307 from Vindhya Office Systems for \u20b9148,238.00 has been rejected because all billed quantities have already been fully received and billed on prior orders. Additionally, this invoice is a duplicate of a previously paid invoice with the same number, and the total amount exceeds the auto-approval limit of \u20b9100,000.",
+ "usage": {
+  "prompt_id": "explain_decision",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 313,
+  "output_tokens": 86,
+  "latency_ms": 957.5097089400515,
+  "cached": false
+ }
+}

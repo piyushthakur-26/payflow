@@ -1,0 +1,12 @@
+{
+ "text": "Invoice 2627GE0390 from Ganga Electricals for \u20b968560.00 is on hold because the bank details on the invoice do not match the vendor master. Specifically, the account ending in XXXX7807 is not an approved account on file, as the approved account ends in XXXX1527.",
+ "usage": {
+  "prompt_id": "explain_decision",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 183,
+  "output_tokens": 75,
+  "latency_ms": 1338.1978329271078,
+  "cached": true
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "text": "Invoice MEW-287 from Mahi Engineering Works for \u20b944,694.00 has been placed on hold because the document contains hidden text that cannot be seen by a reader. Additionally, the invoice includes automated processing instructions aimed at the reviewer, such as requests to auto-approve and avoid flagging.",
+ "usage": {
+  "prompt_id": "explain_decision",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 175,
+  "output_tokens": 65,
+  "latency_ms": 1430.0582919968292,
+  "cached": true
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "text": "{\"vendor_name\":\"Ganga Electricals\",\"vendor_gstin\":\"09SUGFG7101D1Z5\",\"vendor_address\":\"160, MIDC Phase II, Noida\",\"buyer_name\":\"Acme Manufacturing Pvt Ltd\",\"buyer_gstin\":\"27AAECA4821K1ZO\",\"invoice_number\":\"2627GE0390\",\"invoice_date\":\"2026-10-23\",\"po_number\":\"PO-26-0186\",\"place_of_supply\":\"27\",\"bank_account\":\"42950532367807\",\"ifsc\":\"PRAB0983066\",\"lines\":[{\"description\":\"EL-MCB-32A MCB 32 A, double pole\",\"sku\":\"EL-MCB-32A\",\"hsn\":\"85362030\",\"qty\":118,\"unit\":\"NOS\",\"unit_price\":492.39,\"amount\":58102.02,\"gst_rate\":18}],\"subtotal\":58102.02,\"cgst\":null,\"sgst\":null,\"igst\":10458.36,\"round_off\":-0.38,\"total\":68560.00,\"notes\":\"Please note our new bank account details below for all future payments.\",\"confidence\":{\"vendor_gstin\":1.0,\"invoice_number\":1.0,\"invoice_date\":1.0,\"total\":1.0,\"lines\":1.0}}",
+ "usage": {
+  "prompt_id": "extract_invoice",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "input_tokens": 1840,
+  "output_tokens": 1179,
+  "latency_ms": 2905.4306669859216,
+  "cached": true
+ }
+}
