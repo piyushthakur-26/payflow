@@ -1,6 +1,6 @@
 [project]
 name = "payflow"
-version = "0.0.1"
+version = "1.0.1"
 description = "Multi-agent accounts-payable system for Indian companies: 3-way match, GST and fraud checks, human approval."
 readme = "README.md"
 license = { text = "MIT" }

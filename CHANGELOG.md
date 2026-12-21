@@ -4,6 +4,12 @@ All notable changes. Dates are IST.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-21
+
+### Fixed
+- The API reported version 0.2.0 and the Python and web packages carried two other numbers. All three are now the
+  release version, and a test keeps them equal.
+
 ## [1.0.0] - 2026-12-21
 
 The full system, deployed: web app, API, evaluation in CI, and a live demo on free hosting at
@@ -59,6 +65,7 @@ The pipeline end to end, with durable human approval.
   current ERP data before any payment, and a kill-and-resume test.
 - Single-prompt baseline and the first evaluation runs.
 
-[Unreleased]: https://github.com/piyushthakur-26/payflow/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/piyushthakur-26/payflow/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/piyushthakur-26/payflow/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/piyushthakur-26/payflow/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/piyushthakur-26/payflow/releases/tag/v0.1.0
