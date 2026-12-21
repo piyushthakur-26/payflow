@@ -1528,7 +1528,7 @@ wheels = [
 
 [[package]]
 name = "payflow"
-version = "0.0.1"
+version = "1.0.1"
 source = { editable = "." }
 default-groups = ["datagen", "dev", "eval", "policy", "serve"]
 dependencies = [

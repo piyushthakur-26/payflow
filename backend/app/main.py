@@ -44,7 +44,7 @@ from backend.mcp_erp.http import build_http_app
 from backend.tracing import get_tracer
 
 log = logging.getLogger("payflow.api")
-VERSION = "0.2.0"
+VERSION = "1.0.1"
 
 
 class RequestIdMiddleware:
