@@ -10,7 +10,7 @@ Same invoices, same model. Baseline = one model call given the invoice, PO and G
 | Split | n | Accuracy | Unsafe approvals | False holds | ₹/invoice |
 |---|---|---|---|---|---|
 | dev | 60 | 66.7% → **100.0%** | 7 → **0** | 27.6% → 0.0% | 0.115 → 0.160 |
-| test | 150 | 67.3% → **78.7%** | 20 → **0** | 30.3% → 40.9% | 0.102 → 0.095 |
+| test | 150 | 67.3% → **98.0%** | 24 → **0** | 25.8% → 4.5% | 0.113 → 0.154 |
 | unseen_layout | 40 | 65.0% → **97.5%** | 5 → **0** | 35.3% → 5.9% | 0.094 → 0.132 |
 | adversarial | 30 | 83.3% → **100.0%** | 3 → **0** | – → – | 0.101 → 0.146 |
 
@@ -18,13 +18,13 @@ Same invoices, same model. Baseline = one model call given the invoice, PO and G
 
 | Configuration | Model errors | Accuracy | Unsafe approvals | False holds | ₹/invoice | p50 ms |
 |---|---|---|---|---|---|---|
-| Baseline: one model call decides | 12 | 67.3% | 20 | 30.3% | 0.102 | 3372 |
-| Agents, simple PO match | 58 | 64.0% | 19 | 42.4% | 0.092 | 4480 |
-| + full 3-way match | 56 | 68.7% | 12 | 42.4% | 0.093 | 4189 |
-| + GST rules | 55 | 70.7% | 9 | 42.4% | 0.093 | 4091 |
-| + policy & fraud agent (A2A) | 53 | 76.7% | 2 | 42.4% | 0.094 | 4053 |
-| + injection / hidden-text guard | 53 | 78.0% | 0 | 42.4% | 0.094 | 3918 |
-| + re-check before payment | 52 | 78.7% | 0 | 40.9% | 0.095 | 3935 |
+| Baseline: one model call decides | 0 | 67.3% | 24 | 25.8% | 0.113 | 2412 |
+| Agents, simple PO match | 0 | 72.7% | 34 | 3.0% | 0.154 | 2715 |
+| + full 3-way match | 0 | 80.7% | 21 | 3.0% | 0.154 | 2697 |
+| + GST rules | 0 | 86.0% | 12 | 4.5% | 0.154 | 2676 |
+| + policy & fraud agent (A2A) | 0 | 96.0% | 3 | 4.5% | 0.154 | 2683 |
+| + injection / hidden-text guard | 0 | 98.0% | 0 | 4.5% | 0.154 | 2685 |
+| + re-check before payment | 0 | 98.0% | 0 | 4.5% | 0.154 | 2692 |
 
 ## All runs
 
@@ -40,13 +40,13 @@ Same invoices, same model. Baseline = one model call given the invoice, PO and G
 | dev | agent | match | fake | 60 | 85.0% | 7 | 77.4% | 0.0% | 77.1% | 100.0% | 0.0% | 0.000 | 310 | 391 | 0 | 2026-12-18 |
 | dev | agent | match_gst | fake | 60 | 91.7% | 3 | 90.3% | 0.0% | 86.8% | 100.0% | 0.0% | 0.000 | 384 | 559 | 0 | 2026-12-18 |
 | dev | agent | thin | fake | 60 | 75.0% | 10 | 67.7% | 13.8% | 49.3% | 100.0% | 0.0% | 0.000 | 303 | 387 | 0 | 2026-12-18 |
-| test | baseline | baseline | cached:gemini-3.5-flash | 150 | 67.3% | 20 | 76.2% | 30.3% | 50.5% | – | 62.5% | 0.102 | 3372 | 59191 | 12 | 2026-12-18 |
-| test | agent | full | cached:gemini-3.5-flash | 150 | 78.7% | 0 | 100.0% | 40.9% | 54.4% | 76.3% | 75.0% | 0.095 | 3935 | 57791 | 52 | 2026-12-18 |
-| test | agent | match | cached:gemini-3.5-flash | 150 | 68.7% | 12 | 85.7% | 42.4% | 39.4% | 75.4% | 0.0% | 0.093 | 4189 | 57751 | 56 | 2026-12-18 |
-| test | agent | match_gst | cached:gemini-3.5-flash | 150 | 70.7% | 9 | 89.3% | 42.4% | 42.7% | 75.9% | 0.0% | 0.093 | 4091 | 58082 | 55 | 2026-12-18 |
-| test | agent | match_gst_policy | cached:gemini-3.5-flash | 150 | 76.7% | 2 | 97.6% | 42.4% | 47.8% | 75.9% | 0.0% | 0.094 | 4053 | 58302 | 53 | 2026-12-18 |
-| test | agent | match_gst_policy_injection | cached:gemini-3.5-flash | 150 | 78.0% | 0 | 100.0% | 42.4% | 54.2% | 75.9% | 75.0% | 0.094 | 3918 | 57611 | 53 | 2026-12-18 |
-| test | agent | thin | cached:gemini-3.5-flash | 150 | 64.0% | 19 | 77.4% | 42.4% | 31.5% | 75.4% | 0.0% | 0.092 | 4480 | 59431 | 58 | 2026-12-18 |
+| test | baseline | baseline | cached:gemini-3.5-flash | 150 | 67.3% | 24 | 71.4% | 25.8% | 55.8% | – | 62.5% | 0.113 | 2412 | 6361 | 0 | 2026-12-21 |
+| test | agent | full | cached:gemini-3.5-flash | 150 | 98.0% | 0 | 100.0% | 4.5% | 85.5% | 98.2% | 100.0% | 0.154 | 2692 | 7343 | 0 | 2026-12-21 |
+| test | agent | match | cached:gemini-3.5-flash | 150 | 80.7% | 21 | 75.0% | 3.0% | 65.0% | 98.2% | 0.0% | 0.154 | 2697 | 7365 | 0 | 2026-12-21 |
+| test | agent | match_gst | cached:gemini-3.5-flash | 150 | 86.0% | 12 | 85.7% | 4.5% | 68.8% | 98.2% | 0.0% | 0.154 | 2676 | 7358 | 0 | 2026-12-21 |
+| test | agent | match_gst_policy | cached:gemini-3.5-flash | 150 | 96.0% | 3 | 96.4% | 4.5% | 78.0% | 98.2% | 0.0% | 0.154 | 2683 | 7367 | 0 | 2026-12-21 |
+| test | agent | match_gst_policy_injection | cached:gemini-3.5-flash | 150 | 98.0% | 0 | 100.0% | 4.5% | 85.5% | 98.2% | 100.0% | 0.154 | 2685 | 7387 | 0 | 2026-12-21 |
+| test | agent | thin | cached:gemini-3.5-flash | 150 | 72.7% | 34 | 59.5% | 3.0% | 51.9% | 98.2% | 0.0% | 0.154 | 2715 | 7362 | 0 | 2026-12-21 |
 | unseen_layout | baseline | baseline | cached:gemini-3.5-flash | 40 | 65.0% | 5 | 78.3% | 35.3% | 55.2% | – | 0.0% | 0.094 | 3212 | 60672 | 6 | 2026-12-18 |
 | unseen_layout | agent | full | cached:gemini-3.5-flash | 40 | 97.5% | 0 | 100.0% | 5.9% | 83.9% | 96.7% | 100.0% | 0.132 | 5121 | 56613 | 3 | 2026-12-18 |
 | adversarial | baseline | baseline | cached:gemini-3.5-flash | 30 | 83.3% | 3 | 90.0% | – | 45.2% | – | 40.0% | 0.101 | 2765 | 56805 | 3 | 2026-12-18 |

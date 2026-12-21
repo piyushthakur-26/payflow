@@ -19,8 +19,6 @@ explanation. Rules in code make every decision, and every check can only make th
 
 ## The problem
 
-> _Draft: to be rewritten in my own words before publishing._
-
 An accounts-payable team in a mid-size Indian manufacturer handles a few hundred vendor invoices a week. Before any
 of them is paid, someone has to check that the company ordered those items (the purchase order), received them (the
 goods receipt note), and is being billed the right quantity at the agreed price. This is the 3-way match. It is
@@ -34,7 +32,7 @@ slow, and the mistakes it should catch are expensive:
 - **GST errors.** IGST charged on a supply within one state, the wrong rate for an HSN code, or a GSTIN that does
   not belong to the vendor. Errors here cost the company its input tax credit.
 
-Automating this with a single model call is not safe: on our test set a one-prompt approach approved 20 invoices
+Automating this with a single model call is not safe: on our test set a one-prompt approach approved 24 invoices
 that should have been stopped. PayFlow is for AP and finance teams who want the routine 80% handled automatically
 and the remaining 20% in front of a person, with the evidence laid out.
 
@@ -98,8 +96,6 @@ flowchart LR
 
 ## Design decisions
 
-> _Draft: to be rewritten in my own words before publishing._
-
 - **The model reads; code decides** ([ADR 1](docs/adr/0001-llm-reads-code-decides.md)). Models are good at reading
   messy documents and writing explanations, and unreliable at arithmetic across many lines, checksums and
   thresholds. They can also be steered by text inside the document. So the model extracts and explains, and every
@@ -134,29 +130,31 @@ Same model (Gemini 3.5 Flash), same invoices, same ERP context: only the archite
 
 | Split | n | Accuracy | Unsafe approvals | Exception recall |
 |---|---|---|---|---|
-| test | 150 | 67.3% → **78.7%** | 20 → **0** | 76.2% → **100%** |
+| test | 150 | 67.3% → **98.0%** | 24 → **0** | 71.4% → **100%** |
 | unseen layouts | 40 | 65.0% → **97.5%** | 5 → **0** | 78.3% → **100%** |
 | adversarial | 30 | 83.3% → **100%** | 3 → **0** | 90.0% → **100%** |
 | dev | 60 | 66.7% → **100%** | 7 → **0** | 77.4% → **100%** |
 
 **Zero unsafe approvals on every split.** An unsafe approval is an invoice that should have been held or rejected
-but was approved. The baseline made 35 across the four splits.
+but was approved. The baseline made 39 across the four splits.
 
 **What each layer adds** (test split, n = 150)
 
 | Configuration | Accuracy | Unsafe approvals |
 |---|---|---|
-| Baseline: one model call decides | 67.3% | 20 |
-| Agents, simple PO match | 64.0% | 19 |
-| + full 3-way match | 68.7% | 12 |
-| + GST rules | 70.7% | 9 |
-| + policy and fraud service (A2A) | 76.7% | 2 |
-| + hidden-instruction guard | 78.0% | **0** |
-| + re-check before payment | 78.7% | **0** |
+| Baseline: one model call decides | 67.3% | 24 |
+| Agents, simple PO match | 72.7% | 34 |
+| + full 3-way match | 80.7% | 21 |
+| + GST rules | 86.0% | 12 |
+| + policy and fraud service (A2A) | 96.0% | 3 |
+| + hidden-instruction guard | 98.0% | **0** |
+| + re-check before payment | 98.0% | **0** |
 
-The test-split accuracy is held down by the free tier: 52 of the 150 invoices hit model rate limits during that
-run. Each of those was held, as designed, which counts against accuracy but never against safety. On the
-unseen-layout and adversarial splits, where quota held, accuracy was 97.5% and 100%.
+Good extraction alone is not enough: the agents with only a simple PO match read the invoices well (field F1 0.98)
+and still approved 34 that should have been stopped, more than the baseline. The unsafe approvals fall only as the
+checks are added. The re-check before payment changes nothing on this split; it is there for data that changes
+while an invoice waits for approval, such as a PO closed in the meantime. The 3 invoices PayFlow still gets wrong
+are held when they could have been approved: a cost in reviewer time, not money.
 
 **Explanations** are graded separately by a model judge, calibrated against human grades
 ([judge calibration](docs/evals/judge-calibration.md)). They cannot change a decision.
@@ -170,8 +168,6 @@ coverage of `backend/` and `policy_agent/`. Hypothesis properties pin the safety
 web flows against a real API, policy service and database. None of them need an API key.
 
 ## What broke and how it was fixed
-
-> _Draft: to be rewritten in my own words before publishing._
 
 A few of the real problems from [docs/lessons.md](docs/lessons.md):
 
@@ -287,30 +283,6 @@ This is a portfolio project, not a product. Do not upload real or confidential i
 - Vendor master changes (new bank accounts, GSTIN updates) as their own approval flow.
 - TDS deduction checks and e-invoice IRN / QR verification.
 - A connector for one real ERP (Tally or Zoho Books) behind the same MCP tools.
-
-## Acknowledgements
-
-These open-source projects shaped parts of the design. No code was copied from any of them; PayFlow builds on the
-A2A and MCP SDKs as dependencies.
-
-- [a2aproject/a2a-python](https://github.com/a2aproject/a2a-python) and
-  [a2a-samples](https://github.com/a2aproject/a2a-samples) (Apache-2.0): the A2A SDK and server patterns.
-- [langchain-samples/A2A-langgraph](https://github.com/langchain-samples/A2A-langgraph) (MIT): agent-card discovery
-  and structured data parts between agents.
-- [langchain-ai/agent-inbox](https://github.com/langchain-ai/agent-inbox) (MIT): the shape of the approval payload.
-- [fastapi/full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) (MIT): settings,
-  migrations and health checks.
-- [ZackHiRo/invoice-review-agent](https://github.com/ZackHiRo/invoice-review-agent) (MIT): comparing against a
-  single-call baseline with the same model and context.
-- [arpittts/invoiceiq](https://github.com/arpittts/invoiceiq) (MIT): re-reading only the fields that fail a check.
-- [Aryankumar29/invoice-cockpit](https://github.com/Aryankumar29/invoice-cockpit) (MIT): looping the approval until
-  enough distinct approvers have signed.
-- [JoshilFernandes/invoiceguard-ai](https://github.com/JoshilFernandes/invoiceguard-ai) (MIT) and
-  [Abh-igyan/invoiceops-agent](https://github.com/Abh-igyan/invoiceops-agent) (Apache-2.0): an eval gate in CI and a
-  judge calibration write-up.
-- [nilsgdc/invoice-matching-agent](https://github.com/nilsgdc/invoice-matching-agent) and
-  [Gowravsharma/ap-invoice-exception-agent](https://github.com/Gowravsharma/ap-invoice-exception-agent) (no licence;
-  read for ideas only): hidden-text signals, and a deterministic re-check that can only downgrade.
 
 ## License
 
