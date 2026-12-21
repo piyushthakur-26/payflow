@@ -122,6 +122,7 @@ Actions → Reset the demo, so the dashboard has data straight away.
   an invoice's time is waiting for the model, but a run is noticeably slower than on a laptop.
 - **Memory.** 512 MB. Both processes together use about 270 MB.
 - **Neon compute.** 100 compute-hours a month. With the keep-alive not touching the database, it is spent only
-  while people use the app. If it runs out, the database is off until the next month.
+  while people use the app: checked on the live setup, the compute suspended five minutes after the last query
+  while the API kept its pooled connections open. If the hours run out, the database is off until the next month.
 - **Bandwidth.** Render's free plan includes a few GB a month; the app serves JSON and small PDFs.
 - **One region.** Render and Neon are both in Singapore, so the database round trips stay short.
