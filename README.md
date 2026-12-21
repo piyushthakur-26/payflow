@@ -19,22 +19,25 @@ explanation. Rules in code make every decision, and every check can only make th
 
 ## The problem
 
-An accounts-payable team in a mid-size Indian manufacturer handles a few hundred vendor invoices a week. Before any
-of them is paid, someone has to check that the company ordered those items (the purchase order), received them (the
-goods receipt note), and is being billed the right quantity at the agreed price. This is the 3-way match. It is
-slow, and the mistakes it should catch are expensive:
+A mid-size Indian manufacturer gets a few hundred vendor invoices a week. Before paying one, the accounts team
+has to check three documents against each other:
 
-- **Overbilling.** A vendor bills 36 units when 27 arrived, or bills a second time for a partial delivery.
-- **Duplicate payments.** The same invoice comes back with a new number, a different layout or a small change in
-  amount, and gets paid twice.
-- **Bank-change fraud.** An invoice that looks routine carries new bank details, with a note to "use our new
-  account". This is one of the most common payment frauds.
-- **GST errors.** IGST charged on a supply within one state, the wrong rate for an HSN code, or a GSTIN that does
-  not belong to the vendor. Errors here cost the company its input tax credit.
+- the **purchase order**: what the company ordered, and at what price;
+- the **goods receipt**: what actually arrived;
+- the **invoice**: what the vendor is asking to be paid for.
 
-Automating this with a single model call is not safe: on our test set a one-prompt approach approved 24 invoices
-that should have been stopped. PayFlow is for AP and finance teams who want the routine 80% handled automatically
-and the remaining 20% in front of a person, with the evidence laid out.
+This is called the 3-way match. Doing it by hand is slow, and a missed mistake costs real money:
+
+- **Overbilling.** The vendor bills 36 units when only 27 arrived, or bills twice for the same delivery.
+- **Duplicate payments.** The same invoice comes back with a new number or a new layout and gets paid again.
+- **Bank-change fraud.** A normal-looking invoice quietly asks for payment to a new bank account. This is a common
+  payment fraud.
+- **GST errors.** The wrong type of tax (IGST instead of CGST + SGST), the wrong rate for the item, or a GST number
+  that is not the vendor's. The company then cannot claim the tax back.
+
+Asking one model to check an invoice is not safe enough. On our test set, a single-prompt approach approved 24
+invoices that should have been stopped. PayFlow handles the routine invoices on its own and sends the rest to a
+person, with the evidence ready to read.
 
 ## Features
 
@@ -97,22 +100,25 @@ flowchart LR
 ## Design decisions
 
 - **The model reads; code decides** ([ADR 1](docs/adr/0001-llm-reads-code-decides.md)). Models are good at reading
-  messy documents and writing explanations, and unreliable at arithmetic across many lines, checksums and
-  thresholds. They can also be steered by text inside the document. So the model extracts and explains, and every
-  decision is ordinary code you can read and test.
-- **Checks only make things stricter** ([ADR 5](docs/adr/0005-downgrade-only-safety.md)). Decisions are ordered
-  approve < hold < reject. A check can add a finding but never remove one, and anything that fails (a timeout, an
-  unreachable service, a crash) becomes a hold. An outage costs throughput, not money.
-- **Policy as a separate A2A service** ([ADR 3](docs/adr/0003-a2a-policy-service.md)). Fraud and policy rules belong
-  to a different owner (internal control) and change on a different schedule. Running them as their own service,
-  behind a versioned contract, means the pipeline cannot skip them and they can be deployed and audited on their
-  own. The coordinator verifies every answer; an off-contract reply is a hold.
-- **Read-only ERP over MCP** ([ADR 2](docs/adr/0002-mcp-read-only-erp.md)). Agents reach the ERP only through eight
-  read tools backed by a read-only database role. There is no tool that writes, so no prompt can make one.
-- **Postgres checkpointer for approvals** ([ADR 4](docs/adr/0004-durable-approvals.md)). An invoice can wait days for
-  a second approver. The graph state is saved after every step, so a restart or redeploy resumes exactly where it
-  paused. A test kills the process with SIGKILL mid-approval and resumes it.
-- **Synthetic data** ([ADR 6](docs/adr/0006-synthetic-data.md)) and **an eval gate in CI**
+  messy documents and writing explanations. They are bad at adding up many lines and checking exact limits, and
+  text hidden in a document can trick them. So the model only reads the invoice and writes the explanation. Every
+  decision is made by plain code that can be read and tested.
+- **Checks can only make a decision stricter** ([ADR 5](docs/adr/0005-downgrade-only-safety.md)). The decisions go
+  approve, then hold, then reject. A check can move an invoice towards reject but never back towards approve. If
+  anything fails (a timeout, a service that is down, a crash), the invoice is held. An outage slows the team down;
+  it never pays a wrong bill.
+- **Fraud and policy checks run as their own service** ([ADR 3](docs/adr/0003-a2a-policy-service.md)). In a real
+  company these rules belong to a different team and change at a different pace. Keeping them in a separate service
+  (called over A2A, an agent-to-agent protocol) means the main pipeline cannot skip them, and they can be updated
+  and reviewed on their own. If the service gives an answer in the wrong shape, the invoice is held.
+- **The ERP can only be read** ([ADR 2](docs/adr/0002-mcp-read-only-erp.md)). The agents reach the company's ERP
+  through eight read-only tools (over MCP), using a database login that cannot write. There is no tool that
+  changes data, so no prompt can make the agents change it.
+- **Approvals survive restarts** ([ADR 4](docs/adr/0004-durable-approvals.md)). An invoice may wait days for a
+  second approver. The pipeline saves its progress to Postgres after every step, so after a crash or a redeploy it
+  carries on from where it stopped. A test kills the process in the middle of an approval and checks that it
+  resumes.
+- **Synthetic data** ([ADR 6](docs/adr/0006-synthetic-data.md)) and **an evaluation that blocks bad changes in CI**
   ([ADR 7](docs/adr/0007-eval-gate-in-ci.md)).
 
 ## Evaluation
@@ -169,28 +175,27 @@ web flows against a real API, policy service and database. None of them need an 
 
 ## What broke and how it was fixed
 
-A few of the real problems from [docs/lessons.md](docs/lessons.md):
+Some of the real bugs from [docs/lessons.md](docs/lessons.md):
 
-- **A crashed re-check looked like a passed one.** The first version scheduled payment unless the re-check reported
-  a failure. When the re-check itself raised an error, there was no result at all, and the route read the silence
-  as a pass. Payment now needs an explicit pass for the current approval round; a test crashes the re-check and
-  asserts nothing is scheduled.
-- **20 of 60 extractions failed on the first live run.** Gemini returned 503s and 429s, and the Groq fallback then
-  hit its own per-minute limit because retries waited only 1–2 seconds. Longer backoff on the last provider and
-  lower concurrency brought it to 60 of 60, and field F1 from 0.80 to 0.98.
-- **White header text looked like hidden text.** One invoice layout prints the vendor name in white on a dark band.
-  A plain "white text is hidden" rule flagged 128 characters on every such invoice. White text now counts as hidden
-  only when it is not on a dark filled area: 0 false positives across 232 invoices with a text layer.
-- **Sub-graphs doubled every finding.** A LangGraph sub-graph given the coordinator's full state handed back the
-  parent's findings plus its own, and the list reducer appended them again. Each sub-graph now declares an input
-  schema without the shared lists, and a test counts findings per code.
-- **The same file could be approved twice.** The duplicate check compared against paid invoices and against
-  invoices waiting for approval, but nothing supplied the waiting ones in the running service, so two uploads of
-  one file could both wait and both be approved. The coordinator now reads in-flight runs from Postgres for every
-  policy check and re-check.
-- **The A2A client follows the agent card.** In the end-to-end tests the policy service ran on a spare port but
-  still advertised its default URL in its agent card; the client followed the card and every invoice was held as
-  "policy service unavailable". Safe, but wrong. Both sides now get the same URL.
+- **A crashed check looked like a passed one.** Before paying, PayFlow checks the invoice again. The first version
+  paid unless that check said "failed". When the check crashed, it said nothing at all, and the code treated
+  silence as a pass. Now payment needs a clear "passed" for the current approval. A test crashes the check and
+  confirms nothing gets paid.
+- **20 of 60 invoices failed to read on the first live run.** Gemini was overloaded or over its rate limit, and the
+  backup model (Groq) then hit its own limit because retries waited only 1–2 seconds. Waiting longer between
+  retries and sending fewer calls at once fixed it: 60 of 60 read, and field accuracy went from 0.80 to 0.98.
+- **White heading text was flagged as hidden text.** One invoice layout prints the vendor name in white on a dark
+  band. A simple "white text is hidden" rule flagged every invoice in that layout. Now white text counts as hidden
+  only when it is not sitting on a dark background: no false alarms across 232 invoices.
+- **Every finding showed up twice.** The coordinator passed its whole state into each sub-step, and each sub-step
+  handed back the coordinator's findings along with its own, so the list grew double. Each sub-step now receives
+  only what it needs, and a test counts the findings.
+- **The same file could be approved twice.** The duplicate check looked at paid invoices and at invoices waiting
+  for approval, but the running app never gave it the waiting ones. Two uploads of one file could both wait and both
+  be approved. The check now reads the waiting invoices from the database every time.
+- **Every invoice was held because of a wrong address.** In the end-to-end tests the policy service ran on a
+  different port but still published its default address, and the main app used that published address. Every
+  call failed and every invoice was held. That was safe but wrong. Both sides now use the same address.
 
 ## Quickstart
 
