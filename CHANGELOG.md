@@ -4,7 +4,14 @@ All notable changes. Dates are IST.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
+The full system, deployed: web app, API, evaluation in CI, and a live demo on free hosting at
+https://payflow-ap.vercel.app.
+
 ### Added
+- Recorded model answers for the six demo samples, so a sample replays in a fraction of a second without a model
+  call and keeps working after the daily model budget is spent.
 - Web app (Next.js 16): live processing view with each agent's step as it finishes, invoice detail with the original
   document and the 3-way match, GST, policy, timeline and audit tabs, approval inbox with demo sign-in, dashboard,
   invoice list, Ask, eval results and a how-it-works page. Dark and light themes; Indian number formatting.
@@ -26,6 +33,11 @@ All notable changes. Dates are IST.
   budget.
 
 ### Fixed
+- Recorded sample answers made from the in-memory ERP did not match the live service, which reads quantities from
+  Postgres with their column's scale; samples are now recorded through the service's own ERP path.
+- Scanned invoices rasterise differently on Linux and macOS, so tests and the CI eval gate no longer depend on
+  their bytes (the gate's three scans are pinned), and CI now generates the invoices it evaluates.
+- The single-container image's start script was outside the Docker build context.
 - The checkpointer held one Postgres connection for the life of the process, which breaks when a serverless
   database suspends while the API stays up; it now uses a small pool that tests connections before use.
 - Demo samples skipped the daily model budget even when no recorded answers existed for them.
@@ -47,5 +59,6 @@ The pipeline end to end, with durable human approval.
   current ERP data before any payment, and a kill-and-resume test.
 - Single-prompt baseline and the first evaluation runs.
 
-[Unreleased]: https://github.com/piyushthakur-26/payflow/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/piyushthakur-26/payflow/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/piyushthakur-26/payflow/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/piyushthakur-26/payflow/releases/tag/v0.1.0
