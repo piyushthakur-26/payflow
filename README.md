@@ -9,7 +9,7 @@ a reason.**
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 ![Unsafe approvals: 0](https://img.shields.io/badge/unsafe%20approvals-0-2ea043)
 
-**Live demo:** _link added after the first deployment_ · [How it works](#architecture) · [Evaluation](#evaluation)
+**Live demo:** [payflow-ap.vercel.app](https://payflow-ap.vercel.app) · [How it works](#architecture) · [Evaluation](#evaluation)
 
 ![The live processing view: each agent's step appears as it finishes, then the decision and the reason](docs/screenshots/process.png)
 
