@@ -59,7 +59,7 @@ by the first migration when the API starts.
 
 New → Blueprint → this repository. Render reads `render.yaml` and asks for each value marked `sync: false`; paste
 them from `.env.production`. For now set `ALLOWED_ORIGINS` to the Vercel domain you will use (it can be changed
-later) and `TRUSTED_PROXY_HOPS` to `1`. The first build takes a few minutes; the service is at
+later) and `TRUSTED_PROXY_HOPS` to `3` (see below). The first build takes a few minutes; the service is at
 `https://payflow-api.onrender.com` (Render adds a suffix if the name is taken).
 
 Check it:
@@ -79,9 +79,10 @@ curl -s https://payflow-api.onrender.com/samples > /dev/null
 curl -s -H "X-Forwarded-For: 203.0.113.9" https://payflow-api.onrender.com/samples > /dev/null
 ```
 
-In Render's logs, the first request's `forwarded_for` is the number of entries the proxies add: set
-`TRUSTED_PROXY_HOPS` to it. The second request should show one more, which confirms the proxies append rather than
-replace.
+In Render's logs, the first request's `forwarded_for` is the number of entries that arrive for a plain request
+(the client's address plus one per proxy): set `TRUSTED_PROXY_HOPS` to it. The second request should show one more,
+which confirms the proxies append rather than replace. Measured on Render in December 2026: 3 and 4, so
+`TRUSTED_PROXY_HOPS=3`.
 
 ## 3. Vercel
 
